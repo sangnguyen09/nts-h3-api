@@ -1,10 +1,12 @@
 # Chạy nts-h3-api trên máy thuê RunPod
 
+Chưa có tài khoản RunPod: [đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5) để ủng hộ dự án (bạn không phải trả thêm).
+
 Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/v2/openapi.json`, `https://docs.runpod.io`.
 
 ## Cách chạy
 1. App NTSVideoMaker thuê máy bằng API v2 của RunPod (`src-tauri/src/h3_cloud.rs` bên app). Chỉ thuê khi người dùng bấm Bật.
-2. Máy chạy gói `cloud/Dockerfile`: ComfyUI, bộ nút YCNodes, mã nguồn `h3api`. Gói không có model, khóa. Cấu hình `config/*.json` nhúng vào mã dịch (`h3api/_nhung.py` sinh lúc dựng).
+2. Máy chạy gói `cloud/Dockerfile`: ComfyUI, bộ nút YCNodes, mã nguồn `h3api`. Gói không có model, khóa. Cấu hình đọc thẳng từ `config/*.json` trong gói.
 3. Khi bật, `h3api/may_thue.py` làm ba việc:
    - kiểm vùng: sai vùng thì thoát;
    - tải SelfLift đúng bản: bộ này không ghi giấy phép nên không được đóng kèm;
@@ -29,7 +31,8 @@ Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/
 docker build -f cloud/Dockerfile -t nts-h3-api:<bản> .
 docker run --rm --gpus all -p 127.0.0.1:8650:8600 -e RUNPOD_POD_ID=thu -e RUNPOD_DC_ID=EUR-IS-1 -e H3_KHOA=<48 ký tự> -e H3_DIA_CHI_CONG_KHAI=http://127.0.0.1:8650 -v <thư mục models>:/mnt/h3/models:ro nts-h3-api:<bản>
 ```
-- Gói 0.2.0: 7,4 GB khi bung, 3,6 GB khi nén (cỡ đi qua mạng). Docker Desktop báo lớn hơn vì đếm cả bản nén cất kèm. Từ 17/12/2026 gói chép thẳng mã nguồn `h3api`, `config`, `chay.py` vào `/opt/nts-h3` (không dịch Nuitka nữa); chưa dựng lại.
+- Chạy lệnh trên bằng PowerShell, đừng dùng Git Bash: Git Bash tự đổi các đường dẫn bắt đầu bằng `/` (như `/mnt/h3/models`) thành đường dẫn Windows, gói không thấy model và tải lại cả 68 GB vào ổ của Docker. Model nằm ở hai thư mục thì gắn cả hai và đặt `-e H3_MODELS=/mnt/h3/models:/mnt/h3/models2`.
+- Gói 0.2.0: 7,4 GB khi bung, 3,6 GB khi nén (cỡ đi qua mạng). Docker Desktop báo lớn hơn vì đếm cả bản nén cất kèm. Từ 17/12/2026 gói chép thẳng mã nguồn `h3api`, `config`, `chay.py` vào `/opt/nts-h3` (không dịch Nuitka nữa); dựng lại và chạy thử đạt cùng ngày: video 480p 5 giây 111 giây máy (lần đầu, gồm nạp model từ ổ Windows), Docker Desktop báo 11,15 GB (gói dịch cũ 11,03 GB).
 - Đã làm gọn: không có giao diện web, mẫu quy trình, tài liệu của ComfyUI (ComfyUI chạy với `--front-end-root` trỏ vào thư mục trống; nhật ký báo thiếu `comfyui-workflow-templates` là bình thường); ffmpeg bản đóng sẵn một tệp thay bản Debian (bản Debian kéo theo mesa, llvm); không có git (SelfLift tải bằng curl, kiểm bằng `ma_noi_dung`).
 - Phần nặng không bỏ được: thư viện CUDA 3,2 GB, PyTorch 1,2 GB, Triton 0,9 GB.
 - PyTorch 2.14.1 chỉ có bản Linux dựng cho CUDA 13.0, nên app xin máy `minCudaVersion 13.0`.
