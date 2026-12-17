@@ -26,6 +26,9 @@ Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/
 | `H3_CHUA_CARD_GB` | 0,5 | bộ nhớ card chừa lại |
 | `H3_GIAI_MA` | trống | bộ giải mã hình: `sol`, `goc` (ép cả hai chế độ); trống thì Đẹp dùng bộ gốc, Nhanh dùng Sol |
 
+## Gói đã đăng
+`ghcr.io/sangnguyen09/nts-h3-api:0.2.0` (mã băm `sha256:9069282487e0523b5cc02ad9d2ddffa90c8c48ff9163d18254cccbbf7df46e3a`), công khai trên ghcr.io, dựng từ mã nguồn kho này. App NTSVideoMaker ghim đúng mã băm đó (`IMAGE` trong `src-tauri/src/h3_cloud.rs`). Đăng bản mới thì đổi cả tên lẫn mã băm bên app.
+
 ## Dựng và thử gói ở máy nhà
 ```
 docker build -f cloud/Dockerfile -t nts-h3-api:<bản> .
