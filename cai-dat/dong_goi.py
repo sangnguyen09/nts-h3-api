@@ -16,7 +16,8 @@ import zipfile
 
 GOC = pathlib.Path(__file__).resolve().parent.parent
 # Phần đưa vào gói. Thêm thư mục mới mà máy H3 cần lúc chạy thì thêm vào đây.
-PHAN = ["h3api", "config", "comfy-nut", "cloud/thu-vien-api.txt", "cloud/rang-buoc.txt", "chay.py", "cai-dat.ps1", "giay-phep"]
+# LICENSE: GPL-3.0 bắt bản phát hành gửi kèm bản giấy phép.
+PHAN = ["h3api", "config", "comfy-nut", "cloud/thu-vien-api.txt", "cloud/rang-buoc.txt", "chay.py", "cai-dat.ps1", "giay-phep", "LICENSE"]
 # Đổi tên khi vào gói: hướng dẫn cho khách nằm ngay ở gốc.
 DOI_TEN = {"docs/CAI-DAT-KHACH.md": "HUONG-DAN.md"}
 
@@ -47,7 +48,7 @@ def main() -> None:
             so += 1
     with zipfile.ZipFile(ra) as z:
         ten_tep = set(z.namelist())
-    thieu = [f"{ten}/{x}" for x in ("chay.py", "cai-dat.ps1", "HUONG-DAN.md", "h3api/__main__.py", "giay-phep/NOTICE.txt") if f"{ten}/{x}" not in ten_tep]
+    thieu = [f"{ten}/{x}" for x in ("chay.py", "cai-dat.ps1", "HUONG-DAN.md", "LICENSE", "h3api/__main__.py", "giay-phep/NOTICE.txt") if f"{ten}/{x}" not in ten_tep]
     if thieu:
         raise SystemExit(f"Gói thiếu: {thieu}")
     lot = [x for x in ten_tep if x.endswith((".pem", ".key")) or x.endswith("cau-hinh.json")]
