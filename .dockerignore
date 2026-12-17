@@ -1,0 +1,13 @@
+# Chỉ gửi vào Docker phần gói cần. cau-hinh.json có khóa API: không bao giờ được vào gói.
+*
+!h3api/
+!config/
+!cloud/
+!comfy-nut/
+!chay.py
+comfy-nut/**/__pycache__/
+h3api/__pycache__/
+cloud/*.md
+!cloud/BEN-THU-BA.md
+!giay-phep/MiniMax-H3-LICENSE.txt
+!giay-phep/NOTICE.txt

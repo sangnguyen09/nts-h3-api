@@ -1,0 +1,7 @@
+{
+ "_ghi": "LoRA gắn thêm theo kiểu phim ở chế độ «dep», ngoài LoRA tăng tốc. Mỗi mục: [tên tệp, độ mạnh], tối đa 2. Chọn theo bảng so Đợt 2, 16/12/2026.",
+ "nguoi_that": { "ten": "Người thật đời thường", "loras": [["better_motion_h3_lora_v1_500.safetensors", 0.6]] },
+ "hoat_hinh_3d": { "ten": "Hoạt hình 3D", "loras": [] },
+ "donghua_3d": { "ten": "Hoạt hình 3D Trung Quốc", "loras": [["h3_realisticcg_st1300_comfy.safetensors", 0.8]] },
+ "hanh_dong": { "ten": "Hành động, hiệu ứng", "loras": [["Motion_Repair_V2.safetensors", 0.6]] }
+}

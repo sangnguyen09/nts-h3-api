@@ -1,0 +1,26 @@
+{
+ "_": "Mã nguồn bộ cài và máy thuê tải từ GitHub, đúng bản đã thử. «ma» là mã nội dung các tệp (h3api/nguon.py: ma_noi_dung), tính trước khi bỏ các thư mục trong «bo». Tải bằng curl nên không cần git.",
+ "comfyui": {
+  "ten": "ComfyUI", "giay_phep": "GPL-3.0",
+  "url": "https://codeload.github.com/comfyanonymous/ComfyUI/tar.gz/82994d9cb928d3d88cbf1c0e02d87a715aca6398",
+  "ma": "09ebb3d04e9f1f2e0e1e6ffd830af9505aa1b13c0dfa585cbfb7b257c73eb36b"
+ },
+ "nut": [
+  {
+   "ten": "ComfyUI-MiniMaxH3-PrefixStream", "giay_phep": "MIT",
+   "url": "https://codeload.github.com/knoic/ComfyUI-MiniMaxH3-PrefixStream/tar.gz/a14a063589a0fe906be7bd9d8720f9d4c485fe74",
+   "ma": "99413e2716ac3d0ee0c81f0d892ade9705f266c6059fd2fdafe8935fdb27c18e",
+   "bo": [".github", "assets", "tests", "examples", "tools"]
+  },
+  {
+   "ten": "ComfyUI-YCNodes-MiniMax-H3", "giay_phep": "MIT",
+   "url": "https://codeload.github.com/yichengup/ComfyUI-YCNodes-MiniMax-H3/tar.gz/efbe83f69ffa97a251a575ce42edc7bf8005da0c",
+   "ma": "6a8e5602b9898d579b3410326106e21eb9577c896d8f5d1737c8073c884ad94f"
+  },
+  {
+   "ten": "comfyui-SelfLift", "giay_phep": "không ghi giấy phép: không đóng kèm, mỗi máy tự tải từ nguồn gốc",
+   "url": "https://codeload.github.com/facok/comfyui-SelfLift/tar.gz/835c3cf7919410f71f414688f049c6ca497789d0",
+   "ma": "e7e60cd0e5f2f928b8438065e033d941c2e50433e4f640a225dbe761e8f1f98a"
+  }
+ ]
+}

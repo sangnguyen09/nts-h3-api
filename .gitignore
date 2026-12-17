@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+/du-lieu/
+/.env
+/cau-hinh.json
+# Bộ cài (cai-dat.ps1) chạy ở đây thì tạo các thư mục này
+/comfy/
+/cong-cu/

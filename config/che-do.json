@@ -1,0 +1,130 @@
+{
+ "_ghi": "tep.vae_hinh = bộ giải mã Sol (nhanh gấp 2,4–2,7 lần, tốn thêm 2–6 GB card, nhưng mềm chi tiết hơn), tep.vae_hinh_goc = bộ gốc. Chế độ Đẹp dùng bộ gốc, Nhanh dùng Sol (card dưới 30 GB thì bộ gốc); mục giai_ma ép cả hai (đo 16–17/12/2026). cach = các cách chạy; che_do = mỗi chế độ dùng cách nào cho từng loại yêu cầu (r2v_khoi = có video tham chiếu). Chọn theo bảng so Đợt 2, 16/12/2026: docs/KET-QUA-THU.md. «lift-dmad» lấy số từ workflow Ep4 của kênh NPC học dùng AI.",
+ "tep": {
+  "model": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
+  "clip": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+  "vae_hinh": "minimax_h3_sol_vae_int8_convrot.safetensors",
+  "vae_hinh_goc": "minimax_h3_video_vae_int8_convrot.safetensors",
+  "vae_tieng": "minimax_h3_audio_vae_fp32.safetensors",
+  "phong_to": "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+ },
+ "noi": {
+  "_ghi": "Thông số PrefixStream (MiniMax H3 Continuation Config) cho video nối tiếp. Tắt ba lớp chống xuống cấp của bản 2.1.0 (chặn tần số cao, chắn đặc trưng, nghiêng ánh sáng): chuỗi 10 đoạn vẫn mịn tới cuối, chỗ nối như nhau, nhanh hơn 43% (22 so với 38,5 giây máy mỗi giây video mới, đo 17/12/2026, docs/KET-QUA-THU.md).",
+  "cau": {
+   "spectral_clamp_strength": 0.0,
+   "dit_feature_guard": 0.0,
+   "ref_lighting_balance": 1.0
+  }
+ },
+ "cach": {
+  "lift-dmad": {
+   "cach": "selflift",
+   "bo_mau": "euler",
+   "buoc": 11,
+   "buoc_hoan_thien": 1,
+   "buoc_nho": 6,
+   "ti_le_nho": 0.6,
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "tst": 0.2,
+   "chu_y": "comfy kitchen attention",
+   "chu_y_thua": {
+    "tau": 1.3,
+    "tu": 0.2
+   },
+   "tang_toc": [
+    "minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+    0.8
+   ]
+  },
+  "lift-dmad-khoi": {
+   "_ghi": "Như lift-dmad nhưng chặng đầu luôn khoảng 464p: H3 chỉ bám video khối khi chặng vẽ đầu ở cỡ nhỏ.",
+   "cach": "selflift",
+   "bo_mau": "euler",
+   "buoc": 11,
+   "buoc_hoan_thien": 1,
+   "buoc_nho": 6,
+   "canh_nho": 464,
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "tst": 0.2,
+   "chu_y": "comfy kitchen attention",
+   "chu_y_thua": {
+    "tau": 1.3,
+    "tu": 0.2
+   },
+   "tang_toc": [
+    "minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+    0.8
+   ]
+  },
+  "thang-fusion": {
+   "cach": "thang",
+   "bo_mau": "euler",
+   "buoc": 8,
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "chu_y": "comfy kitchen attention",
+   "tang_toc": [
+    "minimax_h3_ref2v_turbo_fusion_8step_v1.0_lite_r32_pruned_comfyui.safetensors",
+    1.0
+   ]
+  },
+  "thang-lightx": {
+   "cach": "thang",
+   "bo_mau": "euler",
+   "buoc": 8,
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "chu_y": "comfy kitchen attention",
+   "tang_toc": [
+    "minimax_h3_fl2v_turbo_8step_v1.2_768p_pruned_avg_rank_24_bf16.safetensors",
+    1.0
+   ]
+  },
+  "thang-pika": {
+   "cach": "thang",
+   "bo_mau": "lcm",
+   "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0",
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "chu_y": "comfy kitchen attention",
+   "tang_toc": [
+    "pika_h3_flex_ref2va_v1_bf16.safetensors",
+    1.0
+   ]
+  },
+  "thang-prism": {
+   "_ghi": "Model trộn PRISM_DMAD_PDMD (Singularity V2 + 10Eros-Max, kho OliviaRossi): 8 bước không LoRA, lịch beta α 0,5 β 0,7 («beta57»). Da và chi tiết thật hơn, 3D nét hơn, nhưng mặt người thật có thể lệch ảnh mẫu (đo 17/12/2026). Chỉ ảnh tham chiếu.",
+   "cach": "thang",
+   "bo_mau": "euler",
+   "buoc": 8,
+   "lich_beta": [
+    0.5,
+    0.7
+   ],
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "chu_y": "comfy kitchen attention",
+   "model": "PRISM_DMAD_PDMD_int8.safetensors",
+   "tang_toc": null
+  }
+ },
+ "che_do": {
+  "nhanh": {
+   "t2v": "thang-lightx",
+   "i2v": "thang-lightx",
+   "r2v": "thang-pika",
+   "r2v_khoi": "thang-pika"
+  },
+  "dep": {
+   "t2v": "lift-dmad",
+   "i2v": "lift-dmad",
+   "r2v": "thang-fusion",
+   "r2v_khoi": "lift-dmad-khoi"
+  },
+  "chi_tiet": {
+   "r2v": "thang-prism"
+  }
+ }
+}

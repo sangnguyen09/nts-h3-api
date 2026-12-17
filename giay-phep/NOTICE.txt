@@ -1,0 +1,4 @@
+MiniMax H3 is licensed under the MiniMax H3 Community License Agreement, Copyright © 2026 MiniMax. All Rights Reserved.
+
+This package does not include the MiniMax H3 model weights. The installer downloads them from https://huggingface.co/MiniMaxAI/MiniMax-H3.
+A copy of the license is in MiniMax-H3-LICENSE.txt (revision 12253298adb81e36757eabebb81d2ba1c0cc70cc of the model repository).

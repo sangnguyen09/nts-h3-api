@@ -1,0 +1,103 @@
+# nts-h3-api
+
+API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy của bạn (card NVIDIA từ 24 GB) hoặc trên máy thuê RunPod. Miễn phí, mã nguồn mở theo giấy phép GPL-3.0. Dùng kèm app NTSVideoMaker, hoặc gọi thẳng qua HTTP.
+
+> **English:** a self-hosted HTTP API for the MiniMax H3 video model (text-, image- and reference-to-video with audio). It drives a private ComfyUI on a local NVIDIA GPU (24 GB+) or a RunPod pod, ships a one-command Windows installer, normalises prompts to H3's format, and chains clips seamlessly (PrefixStream). Free software under GPL-3.0. Documentation is in Vietnamese.
+
+## Làm được gì
+- Tạo video kèm tiếng: từ chữ (`t2v`), từ ảnh khung đầu và khung cuối (`i2v`), từ ảnh, video, giọng tham chiếu (`r2v`). Dài 4–15 giây; cỡ 480p, 768p, 1080p.
+- Ba chế độ:
+  - **Nhanh**: 8 bước, để thử ý, xem diễn xuất;
+  - **Đẹp**: vẽ hai chặng (SelfLift), tới 1080p;
+  - **Chi tiết cao**: model trộn PRISM, da và chi tiết thật hơn, chỉ nhận ảnh tham chiếu.
+- Nối tiếp video thành cảnh dài liền mạch (`continue_from`).
+- Bốn kiểu phim gắn sẵn LoRA (tệp nhỏ gắn thêm để đổi phong cách): người thật, hoạt hình 3D, hoạt hình 3D Trung Quốc, hành động.
+- Một hàng chờ, mỗi lúc làm một video; hủy được; gửi trùng không tạo hai việc.
+- Tự chặn lời dẫn có cảnh tình dục, khỏa thân, xâm hại trẻ em, tuyên truyền khủng bố, giả mạo người thật.
+
+## Máy cần có
+- Windows 10/11 64-bit (bộ cài một lệnh), hoặc Linux (cài tay, chưa thử bộ cài).
+- Card NVIDIA từ 24 GB, driver hỗ trợ CUDA 13.0.
+- RAM từ 64 GB (ComfyUI giữ khoảng 43 GB sau mỗi video).
+- Ổ trống khoảng 65 GB (card RTX 50xx) hoặc 75 GB (card đời trước); thêm 20 GB nếu dùng chế độ Chi tiết cao.
+
+## Cài trên Windows bằng một lệnh
+1. Tải kho này (nút **Code**, **Download ZIP**), giải nén vào thư mục không dấu, ví dụ `D:\nts-h3`.
+2. Mở PowerShell trong thư mục đó.
+3. Chạy lệnh:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\cai-dat.ps1
+   ```
+
+Bộ cài tự tải uv, Python 3.12, ComfyUI, các bộ nút, thư viện và model theo card, rồi tạo khóa API. Mọi thứ nằm trong thư mục cài; xóa thư mục là gỡ sạch. Hướng dẫn đầy đủ, tùy chọn, cách xử lý lỗi: [docs/CAI-DAT-KHACH.md](docs/CAI-DAT-KHACH.md).
+
+## Cài trên Linux
+1. Cài [uv](https://github.com/astral-sh/uv), `ffmpeg`, driver NVIDIA.
+2. Tạo môi trường Python trong thư mục kho:
+   ```bash
+   uv venv --python 3.12 .venv
+   ```
+3. Chạy bộ cài (cùng phần việc với bản Windows, chưa thử trên Linux):
+   ```bash
+   .venv/bin/python chay.py cai
+   ```
+4. Bật máy:
+   ```bash
+   .venv/bin/python chay.py
+   ```
+
+## Bật máy và gọi thử
+1. Bật: `python chay.py` bằng Python trong `.venv` (app NTSVideoMaker tự bật bằng tệp này).
+2. Mở `http://127.0.0.1:8600/v1/health`, thấy `"ok": true` là máy đã chạy.
+3. Khóa API nằm ở mục `khoa` trong `cau-hinh.json`. Muốn đổi khóa: `python chay.py khoa`.
+4. Đặt một video:
+   ```bash
+   curl -X POST http://127.0.0.1:8600/v1/videos -H "Authorization: Bearer <khóa>" -H "Content-Type: application/json" -d '{"prompt": "A fluffy orange kitten chases a falling leaf across a sunny courtyard.", "quality": "nhanh", "resolution": "480p", "seconds": 5}'
+   ```
+5. Hỏi trạng thái bằng `GET /v1/videos/<id>` tới khi `status` là `succeeded`.
+6. Tải video bằng `GET /v1/videos/<id>/content`.
+
+Đường gọi, tham số, mã lỗi: [docs/API.md](docs/API.md). Cách viết lời dẫn cho H3: [docs/VIET-PROMPT-H3.md](docs/VIET-PROMPT-H3.md).
+
+### Cấu hình
+`cau-hinh.json` ở thư mục kho. Bộ cài ghi sẵn; cài tay thì tự ghi, ví dụ:
+```json
+{
+ "comfy": "D:/nts-h3/comfy/ComfyUI",
+ "comfy_python": "D:/nts-h3/.venv/Scripts/python.exe",
+ "models": ["D:/nts-h3/comfy/models"]
+}
+```
+Mục nào cũng ghi đè được bằng biến môi trường `H3_<TÊN VIẾT HOA>`, ví dụ `H3_KHOA`. Danh sách đủ ở `h3api/cau_hinh.py`. API chỉ nghe `127.0.0.1`; mở ra mạng thì khóa phải dài từ 32 ký tự.
+
+## Dùng trong app NTSVideoMaker
+1. Mở **Cấu hình AI**, kéo tới mục **Video**, chọn **Cấu hình Key Riêng**.
+2. Bấm **MiniMax H3 (máy này)**.
+3. Đọc điều khoản rồi đánh dấu đồng ý.
+4. Dán đường dẫn thư mục cài vào ô **Thư mục cài máy H3**.
+5. Bấm **Lưu và bật máy**.
+
+App tự lấy khóa trong `cau-hinh.json` và tự bật máy khi bạn tạo video. Rảnh 10 phút thì máy tự trả card đồ họa (`tra_card_phut`).
+
+## Chạy trên máy thuê RunPod
+App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói `cloud/Dockerfile`, máy rảnh thì tự tắt và tự xóa. Chi tiết, giá, cách dựng gói: [docs/MAY-THUE-RUNPOD.md](docs/MAY-THUE-RUNPOD.md).
+
+## Số đo tham khảo (RTX 5090, 32 GB)
+| Việc | Giây máy |
+|---|---|
+| Nhanh, 480p, 5 giây, từ chữ | khoảng 50–60 |
+| Từ 5 ảnh tham chiếu, 1280×544, 5 giây | khoảng 126 |
+| Chi tiết cao, 768p, 5 giây (gồm nạp model) | khoảng 90 |
+| Nối tiếp (đè 39 khung) | khoảng 22 cho mỗi giây video mới |
+
+## Đóng gói zip cho người dùng khác
+`uv run python cai-dat/dong_goi.py --ra <thư mục ra>` nén phần máy H3 cần lúc chạy, lấy từ bản đã commit, kèm giấy phép MiniMax H3 và tệp NOTICE.
+
+## Kiểm thử
+`uv run pytest` (dùng ComfyUI giả, không cần card; cần `ffmpeg`).
+
+## Giấy phép
+- **Mã nts-h3-api:** Copyright (C) 2026 NTS Gen AI. Phát hành theo [GNU GPL phiên bản 3](LICENSE). Bạn được dùng, sửa, phát hành lại; bản phát hành lại cũng phải theo GPL-3.0 và kèm mã nguồn.
+- **Model MiniMax H3:** theo MiniMax H3 Community License ([giay-phep/MiniMax-H3-LICENSE.txt](giay-phep/MiniMax-H3-LICENSE.txt), [NOTICE](giay-phep/NOTICE.txt)). Không được chạy model hay dùng, chiếu video làm ra ở Mỹ, Liên minh châu Âu, Anh, Hàn Quốc. Doanh thu trên 20 triệu USD một năm phải xin phép MiniMax. Video đăng công khai phải ghi rõ là do AI tạo. Kho này không kèm model; bộ cài tải từ nguồn gốc.
+- **Phần mềm bên thứ ba** (ComfyUI, các bộ nút, uv…): [giay-phep/BEN-THU-BA.md](giay-phep/BEN-THU-BA.md).
+- Bạn tự chịu trách nhiệm về mọi video bạn làm ra và cách bạn dùng chúng.
