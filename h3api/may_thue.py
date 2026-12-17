@@ -1,6 +1,6 @@
 """Chuẩn bị khi chạy trên máy thuê RunPod (có biến RUNPOD_POD_ID).
 
-1. Kiểm vùng: giấy phép MiniMax H3 cấm chạy ở Mỹ, Liên minh châu Âu, Anh, Hàn Quốc. Sai vùng thì thoát; RunPod xóa máy theo.
+1. Kiểm vùng: giấy phép MiniMax H3 cấm chạy ở Mỹ, Liên minh châu Âu, Anh, Hàn Quốc. Mọi vùng khác được chạy. Sai vùng thì thoát; RunPod xóa máy theo.
 2. Tải bộ nút SelfLift đúng bản: bộ này không ghi giấy phép nên gói Docker không được đóng kèm, mỗi máy tự tải từ nguồn gốc.
 3. Chọn bộ đọc chữ hợp card: bản nvfp4 chỉ chạy nhanh trên card đời Blackwell (compute capability từ 10).
 """
@@ -17,8 +17,15 @@ from .nguon import LoiNguon, lay_nut
 
 log = logging.getLogger("h3api")
 
-# Mã vùng RunPod ở Iceland, Na Uy, Canada, Nhật, Ấn Độ. App cũng chỉ thuê ở các vùng này; đây là lớp chặn thứ hai.
-VUNG_CHO_PHEP = ("EUR-IS-", "EUR-NO-", "CA-MTL-", "AP-JP-", "AP-IN-")
+# Nước và lãnh thổ giấy phép MiniMax H3 cấm: Mỹ, Liên minh châu Âu, Anh, Hàn Quốc, kèm lãnh thổ thuộc các nước đó.
+# Cùng danh sách với app NTSVideoMaker (`EXCLUDED_COUNTRIES` trong src-tauri/src/h3_cloud.rs): đổi một bên thì đổi cả hai.
+QUOC_GIA_CAM = frozenset((
+    "US PR GU VI AS MP UM "  # Mỹ và lãnh thổ
+    "GB UK GG JE IM GI "  # Anh và vùng phụ thuộc
+    "KR "
+    "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE "  # 27 nước EU
+    "GF GP MQ RE YT MF AX"  # vùng thuộc EU có mã riêng
+).split())
 DOC_CHU_CU = "qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
 
 
@@ -27,7 +34,10 @@ def tren_may_thue() -> bool:
 
 
 def kiem_vung(dc: str | None) -> None:
-    if not dc or not dc.startswith(VUNG_CHO_PHEP):
+    """App đã lọc vùng theo quốc gia bằng danh mục RunPod; đây là lớp chặn thứ hai, chỉ đọc được mã vùng (RUNPOD_DC_ID).
+    Mã vùng RunPod dạng «miền-nước hoặc bang-số» (EUR-IS-1, OC-AU-1, US-TX-3, EU-RO-1): miền US, EU là đất cấm; phần thứ hai là mã nước cấm cũng chặn."""
+    phan = (dc or "").upper().split("-")
+    if len(phan) < 2 or phan[0] in ("US", "EU") or phan[1] in QUOC_GIA_CAM:
         raise SystemExit(f"Máy thuê ở vùng {dc or 'không rõ'}: giấy phép MiniMax H3 không cho chạy ở đây. Tắt máy.")
 
 

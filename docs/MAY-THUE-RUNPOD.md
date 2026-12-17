@@ -8,7 +8,7 @@ Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/
 1. App NTSVideoMaker thuê máy bằng API v2 của RunPod (`src-tauri/src/h3_cloud.rs` bên app). Chỉ thuê khi người dùng bấm Bật.
 2. Máy chạy gói `cloud/Dockerfile`: ComfyUI, bộ nút YCNodes, mã nguồn `h3api`. Gói không có model, khóa. Cấu hình đọc thẳng từ `config/*.json` trong gói.
 3. Khi bật, `h3api/may_thue.py` làm ba việc:
-   - kiểm vùng: sai vùng thì thoát;
+   - kiểm vùng: vùng thuộc nước giấy phép cấm (Mỹ, Liên minh châu Âu, Anh, Hàn Quốc và lãnh thổ của họ) thì thoát. Mọi vùng khác được chạy;
    - tải SelfLift đúng bản: bộ này không ghi giấy phép nên không được đóng kèm;
    - card trước đời Blackwell thì đổi sang bộ đọc chữ int8.
 4. Model còn thiếu thì tải ngầm vào ổ chung toàn cầu, gắn ở `/mnt/h3`. `GET /v1/health` báo phần trăm tải; trong lúc tải, `POST /v1/videos` trả 503 `MODELS_DOWNLOADING`.
@@ -47,6 +47,8 @@ docker run --rm --gpus all -p 127.0.0.1:8650:8600 -e RUNPOD_POD_ID=thu -e RUNPOD
 
 ## Sự thật về RunPod cần nhớ
 - REST v1 (`rest.runpod.io`) đã ngừng từ 15/11/2026. Dùng `https://api.runpod.io/v2/...`, đầu `Authorization: Bearer`.
+- Vùng: RunPod không ghi quốc gia trong mã vùng (dạng `EUR-IS-1`, `OC-AU-1`, `US-TX-3`) nhưng danh mục card lọc được theo nước (`countryCodes`). App hỏi hai lần, một lần mọi vùng, một lần riêng các nước bị cấm, rồi bỏ những vùng ở lần sau; hỏng lần sau thì không thuê. Gói chặn thêm theo mã vùng.
+- Người dùng tự chọn máy trong danh sách đang còn (loại card, vùng, giá), hoặc để app tự chọn máy rẻ nhất.
 - Mỗi lần tạo máy chỉ xin được một loại card. Hết card trả 400, chỉ có câu chữ, không có mã riêng. Phải thử lần lượt từng cặp card và vùng.
 - Thiếu tiền trả 402: phải đủ tiền chạy 1 giờ. Thiếu quyền trả 403. Gửi kèm `Idempotency-Key` thì gửi trùng không tạo máy thứ hai.
 - `stopAt` (Beta từ 09/12/2026) chỉ DỪNG máy, không xóa. Máy dừng mà không có ổ riêng thì không tốn tiền. App gia hạn 60 phút, mỗi 10 phút một lần.

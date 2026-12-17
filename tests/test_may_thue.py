@@ -42,7 +42,8 @@ def test_doi_bo_doc_chu_va_danh_sach_can_tai(tmp_path):
 
 
 @pytest.mark.parametrize("dc,duoc", [("EUR-IS-1", True), ("EUR-NO-2", True), ("CA-MTL-3", True), ("AP-JP-1", True), ("AP-IN-1", True),
-                                     ("US-TX-3", False), ("EU-RO-1", False), ("EU-SE-1", False), ("OC-AU-1", False), ("", False), (None, False)])
+                                     ("OC-AU-1", True), ("SEA-SG-1", True), ("SA-BR-1", True), ("EUR-CH-1", True), ("EUR-GB-1", False), ("AP-KR-1", False), ("EU-NL-1", False),
+                                     ("US-TX-3", False), ("US-CA-2", False), ("EU-RO-1", False), ("EU-SE-1", False), ("EUR-FR-1", False), ("", False), (None, False), ("IS", False)])
 def test_chi_chay_o_vung_giay_phep_cho_phep(dc, duoc):
     if duoc:
         may_thue.kiem_vung(dc)
