@@ -60,5 +60,9 @@ ENV H3_DIA_CHI=0.0.0.0 H3_CONG=8600 H3_COMFY=/opt/ComfyUI H3_COMFY_PYTHON=/usr/l
     H3_COMFY_CO=--front-end-root:/opt/ComfyUI/giao-dien-trong
 WORKDIR /opt/nts-h3
 EXPOSE 8600
+# Nhãn đặt cuối để không làm mất bộ nhớ đệm của các lớp phía trên. source nối gói trên ghcr.io với kho mã nguồn.
+LABEL org.opencontainers.image.source="https://github.com/sangnguyen09/nts-h3-api" \
+      org.opencontainers.image.description="API tạo video MiniMax H3 tự chạy (ComfyUI) cho máy thuê RunPod" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 # API là tiến trình chính: tự thoát khi rảnh thì RunPod xóa máy (restarts NEVER + terminateOnExit).
 ENTRYPOINT ["python", "chay.py"]
