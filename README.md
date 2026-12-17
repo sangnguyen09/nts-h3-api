@@ -2,7 +2,7 @@
 
 API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy của bạn (card NVIDIA từ 24 GB) hoặc trên máy thuê RunPod. Miễn phí, mã nguồn mở theo giấy phép GPL-3.0. Dùng kèm app NTSVideoMaker, hoặc gọi thẳng qua HTTP.
 
-> **English:** a self-hosted HTTP API for the MiniMax H3 video model (text-, image- and reference-to-video with audio). It drives a private ComfyUI on a local NVIDIA GPU (24 GB+) or a RunPod pod, ships a one-command Windows installer, normalises prompts to H3's format, and chains clips seamlessly (PrefixStream). Free software under GPL-3.0. Documentation is in Vietnamese. If you rent GPUs, you can support the project by signing up for RunPod via [this referral link](https://runpod.io?ref=pelmuii5).
+> **English:** a self-hosted HTTP API for the MiniMax H3 video model (text-, image- and reference-to-video with audio). It drives a private ComfyUI on a local NVIDIA GPU (24 GB+) or a RunPod pod, ships a one-command Windows installer, normalises prompts to H3's format, and chains clips seamlessly (PrefixStream). Free software under GPL-3.0. Documentation is in Vietnamese. If you rent GPUs, you can support the project by signing up for RunPod via [this referral link](https://runpod.io?ref=pelmuii5): after your first $10 deposit RunPod gives you a one-time $5–500 credit.
 
 ## Làm được gì
 - Tạo video kèm tiếng: từ chữ (`t2v`), từ ảnh khung đầu và khung cuối (`i2v`), từ ảnh, video, giọng tham chiếu (`r2v`). Dài 4–15 giây; cỡ 480p, 768p, 1080p.
@@ -80,7 +80,7 @@ Mục nào cũng ghi đè được bằng biến môi trường `H3_<TÊN VIẾT
 App tự lấy khóa trong `cau-hinh.json` và tự bật máy khi bạn tạo video. Rảnh 10 phút thì máy tự trả card đồ họa (`tra_card_phut`).
 
 ## Chạy trên máy thuê RunPod
-Chưa có tài khoản RunPod? [Đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5) để ủng hộ dự án.
+Chưa có tài khoản RunPod? [Đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5): nạp lần đầu 10 USD thì RunPod tặng một lần 5–500 USD tín dụng, và bạn ủng hộ được dự án (xem mục «Ủng hộ dự án»).
 
 App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói dựng sẵn `ghcr.io/sangnguyen09/nts-h3-api:0.2.0` (từ `cloud/Dockerfile`), máy rảnh thì tự tắt và tự xóa. Chi tiết, giá, cách dựng gói: [docs/MAY-THUE-RUNPOD.md](docs/MAY-THUE-RUNPOD.md).
 
@@ -99,7 +99,11 @@ App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói dựng sẵn `gh
 `uv run pytest` (dùng ComfyUI giả, không cần card; cần `ffmpeg`).
 
 ## Ủng hộ dự án
-nts-h3-api miễn phí. Nếu bạn thuê máy chạy H3, hãy đăng ký RunPod qua [link giới thiệu này](https://runpod.io?ref=pelmuii5): dự án nhận phần thưởng giới thiệu từ RunPod, bạn không phải trả thêm đồng nào.
+nts-h3-api miễn phí. Nếu bạn thuê máy chạy H3, hãy đăng ký RunPod qua [link giới thiệu này](https://runpod.io?ref=pelmuii5):
+- **Bạn nhận:** đăng ký qua link rồi nạp lần đầu 10 USD thì RunPod tặng một lần tín dụng (tiền dùng để thuê máy) từ 5 đến 500 USD. Mức cụ thể do RunPod quyết, theo điều kiện của RunPod.
+- **Dự án nhận:** một lần tín dụng từ 5 đến 500 USD, cộng tín dụng bằng 3% số tiền bạn thuê máy trong 6 tháng đầu. Khoản này RunPod trả, bạn không phải trả thêm đồng nào.
+
+Theo trang chương trình giới thiệu của RunPod, xem ngày 17/12/2026; RunPod có thể đổi.
 
 ## Giấy phép
 - **Mã nts-h3-api:** Copyright (C) 2026 NTS Gen AI. Phát hành theo [GNU GPL phiên bản 3](LICENSE). Bạn được dùng, sửa, phát hành lại; bản phát hành lại cũng phải theo GPL-3.0 và kèm mã nguồn.

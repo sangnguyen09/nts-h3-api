@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\cai-dat.ps1 -ChiTiet -Models E:\h3-mo
 2. Xóa cả thư mục cài. Mọi thứ máy H3 dùng (Python, thư viện, model mặc định) đều nằm trong thư mục này.
 
 ## Điều cần biết
-- Máy không đủ card 24 GB: thuê máy RunPod ngay trong app NTSVideoMaker. Đăng ký RunPod qua [link giới thiệu](https://runpod.io?ref=pelmuii5) là ủng hộ dự án, bạn không phải trả thêm.
+- Máy không đủ card 24 GB: thuê máy RunPod ngay trong app NTSVideoMaker. Đăng ký RunPod qua [link giới thiệu](https://runpod.io?ref=pelmuii5): nạp lần đầu 10 USD thì RunPod tặng một lần 5–500 USD tín dụng, và bạn ủng hộ được dự án mà không phải trả thêm.
 - Bạn tự chịu trách nhiệm về mọi video bạn làm ra và cách bạn dùng chúng.
 - Giấy phép MiniMax H3 cấm chạy model và cấm dùng, chiếu video làm ra ở Mỹ, Liên minh châu Âu, Anh, Hàn Quốc. Video đăng công khai phải ghi rõ là do AI tạo. Bản đầy đủ ở thư mục `giay-phep`.
 - Máy H3 tự chặn lời dẫn có cảnh tình dục, khỏa thân, xâm hại trẻ em, tuyên truyền khủng bố, giả mạo người thật.

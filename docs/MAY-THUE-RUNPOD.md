@@ -1,6 +1,6 @@
 # Chạy nts-h3-api trên máy thuê RunPod
 
-Chưa có tài khoản RunPod: [đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5) để ủng hộ dự án (bạn không phải trả thêm).
+Chưa có tài khoản RunPod: [đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5). Nạp lần đầu 10 USD thì RunPod tặng một lần 5–500 USD tín dụng; dự án cũng nhận phần thưởng giới thiệu do RunPod trả, bạn không phải trả thêm.
 
 Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/v2/openapi.json`, `https://docs.runpod.io`.
 
