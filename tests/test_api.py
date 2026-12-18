@@ -176,6 +176,25 @@ def test_gui_trung_khong_tao_hai_viec(moi):
     cho(c, a["id"])
 
 
+def test_health_bao_model_da_nap_va_viec_dang_chay(moi):
+    c, _, may, _ = moi
+    ma = dat(c, prompt="CHAM").json()["id"]
+    for _ in range(200):
+        j = c.get("/v1/health", headers={"Authorization": ""}).json()["job"]
+        if j and j["stage"] == "sampling":
+            break
+        time.sleep(0.05)
+    assert j["stage"] == "sampling" and j["progress"] > 0 and j["seconds"] >= 0 and set(j) == {"stage", "progress", "seconds"}, "health không cần khóa nên không lộ mã việc"
+    assert c.get(f"/v1/videos/{ma}").json()["stage"] == "sampling"
+    c.delete(f"/v1/videos/{ma}")
+    assert cho(c, ma)["status"] == "cancelled"
+    assert cho(c, dat(c).json()["id"])["status"] == "succeeded"
+    s = c.get("/v1/health").json()
+    assert s["warm"] is True and s["job"] is None
+    may.tat()
+    assert c.get("/v1/health").json()["warm"] is False, "tắt ComfyUI thì model rời card"
+
+
 def test_huy_luc_cho_va_luc_chay(moi):
     c = moi[0]
     chay = dat(c, prompt="CHAM").json()["id"]

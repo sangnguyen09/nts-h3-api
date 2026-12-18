@@ -82,7 +82,7 @@ App tự lấy khóa trong `cau-hinh.json` và tự bật máy khi bạn tạo v
 ## Chạy trên máy thuê RunPod
 Chưa có tài khoản RunPod? [Đăng ký qua link giới thiệu](https://runpod.io?ref=pelmuii5): nạp lần đầu 10 USD thì RunPod tặng một lần 5–500 USD tín dụng, và bạn ủng hộ được dự án (xem mục «Ủng hộ dự án»).
 
-App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói dựng sẵn `ghcr.io/sangnguyen09/nts-h3-api:0.2.1` (từ `cloud/Dockerfile`), máy rảnh thì tự tắt và tự xóa. Chi tiết, giá, cách dựng gói: [docs/MAY-THUE-RUNPOD.md](docs/MAY-THUE-RUNPOD.md).
+App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói dựng sẵn `ghcr.io/sangnguyen09/nts-h3-api:0.2.2` (từ `cloud/Dockerfile`), máy rảnh thì tự tắt và tự xóa. Chi tiết, giá, cách dựng gói: [docs/MAY-THUE-RUNPOD.md](docs/MAY-THUE-RUNPOD.md).
 
 ## Số đo tham khảo (RTX 5090, 32 GB)
 | Việc | Giây máy |

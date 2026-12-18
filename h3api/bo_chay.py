@@ -43,6 +43,14 @@ class BoChay(threading.Thread):
         self.join(30)
         self.may.tat()
 
+    def dang_chay(self) -> dict | None:
+        """Việc đang chạy, để /v1/health (không cần khóa) hiện: chỉ giai đoạn, phần trăm, số giây; không có mã việc hay lời dẫn.
+        Giai đoạn: `starting` bật ComfyUI, `loading` nạp model và đọc lời dẫn, `sampling` vẽ, `finishing` giải mã và ghép."""
+        t = self.tien_do
+        if not t:
+            return None
+        return {"stage": t.get("giai_doan", "starting"), "progress": t.get("phan_tram", 0), "seconds": round(time.time() - t.get("tu", time.time()))}
+
     def con_ranh(self) -> float | None:
         """Còn bao nhiêu giây nữa thì API tự tắt hẳn; None nếu không tự tắt hoặc đang có việc."""
         if not self.ch.tu_thoat_phut or self.so.hang() or (self.tai and not self.tai.xong.is_set()):
@@ -78,10 +86,12 @@ class BoChay(threading.Thread):
 
     def _mot(self, viec: dict) -> None:
         ma = viec["id"]
-        self.tien_do = {"id": ma, "phan_tram": 0}
+        self.tien_do = {"id": ma, "phan_tram": 0, "giai_doan": "starting", "tu": time.time()}
         try:
             kq = self._lam(viec)
             self.so.ket_thuc(ma, "cancelled" if kq is None else "succeeded", ket_qua=kq)
+            if kq is not None:
+                self.may.da_nap = True
         except Loi as e:
             self.so.ket_thuc(ma, "failed", loi=e.dang_json())
         except (httpx.HTTPError, OSError, ValueError, KeyError) as e:
@@ -100,6 +110,7 @@ class BoChay(threading.Thread):
         self.may.bat(lambda: self._huy(ma))
         if self._huy(ma):
             return None
+        self.tien_do["giai_doan"] = "loading"
         v = ViecVe(**y["viec"], ra=f"h3/{ma}", luu_latent=f"h3/{ma}-lat")
         with self.may.tien_do(ma) as ws:
             self.may.gui(dung(v, y["che_do"], y["tep_model"], [tuple(x) for x in y["loras"]]), ma)
@@ -137,8 +148,10 @@ class BoChay(threading.Thread):
                             xong += truoc if b["value"] < truoc else 0
                             truoc = b["value"]
                             self.tien_do["phan_tram"] = max(self.tien_do["phan_tram"], 5 + round(85 * min(1.0, (xong + truoc) / tong)))
+                            self.tien_do["giai_doan"] = "sampling"
                         elif any(nut.get(n, {}).get("state") == "running" for n in ("giai_ma", "ghep", "luu")):
                             self.tien_do["phan_tram"] = max(self.tien_do["phan_tram"], 95)
+                            self.tien_do["giai_doan"] = "finishing"
                 except TimeoutError:
                     pass
                 except (WebSocketException, ValueError, OSError):

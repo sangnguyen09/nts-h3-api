@@ -1,6 +1,6 @@
 [project]
 name = "nts-h3-api"
-version = "0.2.1"
+version = "0.2.2"
 description = "API cá nhân tạo video bằng MiniMax H3, chạy trên máy có card NVIDIA hoặc GPU thuê"
 requires-python = ">=3.12"
 license = "GPL-3.0-only"

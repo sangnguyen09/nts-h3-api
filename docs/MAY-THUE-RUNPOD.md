@@ -27,7 +27,7 @@ Tra tài liệu RunPod ngày 16/12/2026. Nguồn chính: `https://api.runpod.io/
 | `H3_GIAI_MA` | trống | bộ giải mã hình: `sol`, `goc` (ép cả hai chế độ); trống thì Đẹp dùng bộ gốc, Nhanh dùng Sol |
 
 ## Gói đã đăng
-`ghcr.io/sangnguyen09/nts-h3-api:0.2.1` (mã băm `sha256:34eb284a7b2e77acbe6f4d641edc5cf3079956d4589c17182a23d2439c69734c`), công khai trên ghcr.io, dựng từ mã nguồn kho này. App NTSVideoMaker ghim đúng mã băm đó (`IMAGE` trong `src-tauri/src/h3_cloud.rs`). Đăng bản mới thì đổi cả tên lẫn mã băm bên app.
+`ghcr.io/sangnguyen09/nts-h3-api:0.2.2` (mã băm `sha256:449cece68abc10dac425b35557eae6ce180f29ec34e8d9d4bfd70ca94b112fa6`), công khai trên ghcr.io, dựng từ mã nguồn kho này. Bản 0.2.2 (18/12/2026) thêm `warm` và `job` vào `/v1/health`; chạy thử ở máy nhà: giả vùng Romania tự tắt, giả Úc làm video 480p trong 99 giây máy (74 giây nạp model từ ổ Windows). App NTSVideoMaker ghim đúng mã băm đó (`IMAGE` trong `src-tauri/src/h3_cloud.rs`). Đăng bản mới thì đổi cả tên lẫn mã băm bên app.
 
 ## Dựng và thử gói ở máy nhà
 ```
@@ -66,8 +66,26 @@ docker run --rm --gpus all -p 127.0.0.1:8650:8600 -e RUNPOD_POD_ID=thu -e RUNPOD
 - Đo trong gói trên RTX 5090 ở nhà (16/12/2026): ComfyUI giữ 43 GB RAM sau một video Nhanh 480p.
 - Máy RTX 5090 mặc định trên RunPod chỉ có 35 GB RAM, nên app xin `minRamPerGpu 60`. L40S mặc định 94 GB.
 
+## Chạy thật lần đầu (17/12/2026)
+- Máy RTX 5090 từ 60 GB RAM ở Iceland (`EUR-IS-1`), 1,39 USD/giờ: thuê được ngay. Gói 0.2.0.
+- Từ lúc bật tới lúc sẵn sàng: 37 phút 37 giây, gồm kéo gói, tải 68,6 GB model vào ổ chung (khoảng 40–50 MB/giây; tệp 21 GB còn mất thêm hơn một phút kiểm mã), bật ComfyUI. Tốn khoảng 0,87 USD.
+- Rảnh 10 phút thì API tự thoát, RunPod xóa máy, app thôi theo dõi: đúng như thiết kế. Cả lượt khoảng 1,10 USD.
+- Chưa tạo được video ở lượt này: 10 phút rảnh hết trước khi kịp chỉnh bảng tạo video (clip 28 giây, cỡ 720p mặc định đều không hợp H3). Lần bật đầu nên đặt thời gian rảnh dài hơn.
+- Lớp chuyển tiếp HTTPS của RunPod trả 403 cho tên trình gọi mặc định của Python (`Python-urllib`); curl, trình gọi của app (không gửi tên) đều qua. Kịch bản tự viết để canh máy phải gửi `User-Agent` riêng.
+
+- Bật lần hai (cùng ngày, RTX 5090 Iceland, model đã có trong ổ chung): sẵn sàng sau **57 giây**; rảnh 10 phút tự tắt; khoảng 0,22 USD. Lúc 16:05 RunPod hết RTX 5090 ở mọi vùng được phép (chỉ còn L40S Úc, RTX PRO 6000), 16:45 có lại.
+
+## Video đầu tiên trên RunPod (18/12/2026)
+- Máy RTX 5090 ở Na Uy (`EUR-NO-1`), gói 0.2.1, ổ chung đã có model. Bật 07:48:44, sẵn sàng 07:52 (khoảng 4 phút: trung tâm dữ liệu mới phải kéo gói Docker).
+- Video Nhanh, 5 giây, 480p, 16:9, 3 ảnh tham chiếu, đặt từ app lúc 07:54, xong 08:21:48: **khoảng 27 phút** cho video đầu tiên, so với khoảng 2 phút ở máy nhà. Phần lớn thời gian là nạp model từ ổ chung (đoán, chưa đo được từng chặng vì chỉ có `/v1/health`).
+- Tệp nhận về đúng luật app: 864×480, 24 khung/giây, 120 khung, đúng 5,000 giây, có tiếng. Đúng mặt, nón, áo của ảnh tham chiếu.
+- Cả lượt 33,2 phút, khoảng 0,77 USD. Tiền 24 giờ chạm trần 2 USD lúc việc đang chạy: app chỉ chặn việc mới, làm xong việc đang chạy rồi xóa máy ngay, nên vượt trần khoảng 0,09 USD.
+
 ## Chưa kiểm được (cần chạy thật)
-- Tốc độ đọc model từ ổ chung toàn cầu.
+- Video thứ hai trên cùng một máy (model đã nạp vào card) mất bao lâu.
+- Tốc độ đọc của ổ chung, và chép model sang ổ đĩa của máy trước khi nạp có nhanh hơn không.
 - Lớp chuyển tiếp nhận tệp gửi lên lớn tới đâu.
-- Có đủ máy RTX 5090 từ 60 GB RAM ở các vùng được phép không.
-- Thời gian kéo gói 12,6 GB lần đầu.
+
+## Đã sửa sau lượt này (bản 0.2.2)
+- `/v1/health` có thêm `warm` (model đã nạp vào card chưa) và `job` (giai đoạn, phần trăm, số giây của video đang làm). App hiện «video đầu tiên phải nạp model» khi `warm` là `false`, và giai đoạn khi đang làm.
+- Mỗi việc vốn đã bị dừng sau `toi_da_phut` (60 phút). Chỗ hở là app: chạm trần tiền lúc đang làm thì app chờ việc xong mới xóa máy, không giới hạn. Nay app chỉ cho vượt trần tối đa 10%; quá mức đó thì xóa máy ngay dù video chưa xong.

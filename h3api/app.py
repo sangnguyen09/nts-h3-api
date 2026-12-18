@@ -109,14 +109,15 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
 
     def hien(v: dict, request: Request) -> dict:
         y, kq, w = v["yeu_cau"], v["ket_qua"], v["yeu_cau"]["viec"]
-        tt, pt, con = v["trang_thai"], 0, None
+        tt, pt, con, gd = v["trang_thai"], 0, None, None
         if tt == "running":
-            pt = chay.tien_do.get("phan_tram", 0) if chay.tien_do.get("id") == v["id"] else 0
+            td = chay.tien_do
+            pt, gd = (td.get("phan_tram", 0), td.get("giai_doan")) if td.get("id") == v["id"] else (0, None)
             da, thuong = time.time() - v["chay_luc"], so.giay_thuong(y["dau_van"])
             con = max(1, round(thuong - da)) if thuong and thuong > da else round(da * (100 - pt) / pt) if pt >= 20 else None
         goc = ch.dia_chi_cong_khai.rstrip("/") or str(request.base_url).rstrip("/")
         return {
-            "id": v["id"], "status": tt, "progress": 100 if tt == "succeeded" else pt, "eta_seconds": con,
+            "id": v["id"], "status": tt, "progress": 100 if tt == "succeeded" else pt, "stage": gd, "eta_seconds": con,
             "queue_position": so.hang(v["id"]) if tt == "queued" else None,
             "outputs": [f"{goc}/v1/videos/{v['id']}/content"] if tt == "succeeded" else [],
             "error": v["loi"], "warnings": y["nhac"],
@@ -130,9 +131,11 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
 
     @app.get("/v1/health")
     def song():
-        """`ready`: đã đặt video được. Máy thuê còn báo đang tải model, còn bao lâu tự tắt, ở vùng nào."""
+        """`ready`: đã đặt video được (tệp model đã có trên ổ). `warm`: ComfyUI đã nạp model vào card, video kế khỏi chờ nạp.
+        `job`: giai đoạn, phần trăm, số giây của video đang làm. Máy thuê còn báo đang tải model, còn bao lâu tự tắt, ở vùng nào."""
         con = chay.con_ranh()
         return {"ok": True, "name": "nts-h3-api", "version": __version__, "engine_running": may.song(), "busy": so.hang() > 0,
+                "warm": may.song() and may.da_nap, "job": chay.dang_chay(),
                 "ready": not tai_ngam or (tai_ngam.xong.is_set() and not tai_ngam.loi), "models": tai_ngam and tai_ngam.trang_thai(),
                 "idle_exit_seconds": None if con is None else round(con), "region": os.environ.get("RUNPOD_DC_ID")}
 

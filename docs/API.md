@@ -57,8 +57,9 @@ Dùng bộ nút ComfyUI-MiniMaxH3-PrefixStream (MIT): chép đuôi latent của 
 ComfyUI chạy kèm bị khóa bằng mã bí mật mỗi lần bật (đầu `X-NTS-Comfy`, nút `nts-h3-noi`): chương trình hay trang web khác trên máy gọi thẳng ComfyUI bị trả 403, chỉ API điều khiển được nó.
 
 ## Trạng thái một việc
-`status`: `queued` → `running` → `succeeded` | `failed` | `cancelled`. Kèm `progress` (0–100), `eta_seconds`, `queue_position`, `outputs`, `error`, `warnings`, `seed`, `width`, `height`, `machine_seconds`.
+`status`: `queued` → `running` → `succeeded` | `failed` | `cancelled`. Kèm `progress` (0–100), `stage` (giai đoạn khi đang chạy, xem `job` ở `/v1/health`), `eta_seconds`, `queue_position`, `outputs`, `error`, `warnings`, `seed`, `width`, `height`, `machine_seconds`.
 `DELETE /v1/videos/{id}` hủy việc, kể cả đang chạy (dừng sau bước đang tính).
+Một việc chạy quá `toi_da_phut` phút (mặc định 60, tính từ lúc ComfyUI nhận việc) thì bị dừng với lỗi `TIMEOUT`.
 
 ## Tắt máy
 `POST /v1/shutdown` với `{"force": false}`: tắt API và ComfyUI. Còn video đang chạy hay đang chờ thì trả lỗi `BUSY` (409); `{"force": true}` thì hủy video đang chạy, video đang chờ làm tiếp ở lần bật sau.
@@ -70,8 +71,10 @@ Có thêm `decoders`: `{"dep": …, "nhanh": …}`, tên tệp bộ giải mã h
 Chế độ `dep` lưu MP4 ở CRF 12 (ít nén, tệp lớn hơn khoảng 2 lần); `nhanh` giữ CRF 18 của ComfyUI.
 
 ## `GET /v1/health`
-Không cần khóa. `{"ok", "name", "version", "engine_running", "busy", "ready", "models", "idle_exit_seconds", "region"}`.
-- `ready`: đặt video được chưa. Máy thuê đang tải model lần đầu thì `false`.
+Không cần khóa. `{"ok", "name", "version", "engine_running", "busy", "warm", "job", "ready", "models", "idle_exit_seconds", "region"}`.
+- `ready`: đặt video được chưa (tệp model đã có trên ổ). Máy thuê đang tải model lần đầu thì `false`.
+- `warm`: ComfyUI đang chạy và đã làm xong ít nhất một video, tức model đã nằm trong card. `false` thì video kế phải nạp model trước: ở máy nhà thêm khoảng nửa phút, ở máy thuê đọc từ ổ mạng có thể thêm khoảng 25 phút (đo 18/12/2026). Có từ bản 0.2.2.
+- `job`: `null`, hoặc `{"stage", "progress", "seconds"}` của video đang làm. `stage`: `starting` (bật ComfyUI), `loading` (nạp model, đọc lời dẫn và ảnh), `sampling` (vẽ, `progress` 5–90), `finishing` (giải mã, ghép, lưu). Không có mã việc hay lời dẫn vì đường này không cần khóa. Có từ bản 0.2.2.
 - `models`: `null`, hoặc `{"downloading", "file", "done_bytes", "total_bytes", "error"}` khi máy tự tải model.
 - `idle_exit_seconds`: còn bao nhiêu giây rảnh nữa thì API tự tắt hẳn (chỉ máy thuê); `null` khi đang có việc hoặc không tự tắt.
 - `region`: vùng RunPod (`RUNPOD_DC_ID`), `null` ở máy nhà.

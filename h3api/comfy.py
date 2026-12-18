@@ -34,6 +34,9 @@ class MayComfy:
         # Mã bí mật mỗi lần chạy API: nút nts-h3-noi chặn mọi lời gọi tới ComfyUI không mang mã này (chương trình hay trang web khác trên máy không điều khiển được ComfyUI).
         self._bi_mat = secrets.token_urlsafe(32)
         self._http = httpx.Client(base_url=self.url, timeout=60, trust_env=False, headers={"X-NTS-Comfy": self._bi_mat})
+        # ComfyUI nạp model vào card ở video đầu tiên sau khi bật; bộ chạy đặt True khi một video xong.
+        # Máy thuê đọc model từ ổ mạng nên video đầu chậm hơn hẳn (đo 18/12/2026: khoảng 27 phút so với 2 phút).
+        self.da_nap = False
 
     # ---------- Tiến trình ----------
     def lenh(self) -> list[str]:
@@ -57,6 +60,7 @@ class MayComfy:
         for t in (self.vao, self.ra, self.ch.du_lieu / "comfy" / "tam", self.ch.du_lieu / "comfy" / "nguoi-dung"):
             t.mkdir(parents=True, exist_ok=True)
         self._dep_ban_cu()
+        self.da_nap = False
         # Biến Python của tiến trình cha mà lọt xuống thì ComfyUI nạp nhầm thư viện của bản Python khác.
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "VIRTUAL_ENV", "__PYVENV", "H3_"))}
         moi_truong["NTS_H3_COMFY_KHOA"] = self._bi_mat
@@ -109,6 +113,7 @@ class MayComfy:
                 self._p.kill()
                 self._p.wait(5)
         self._p = None
+        self.da_nap = False
         self._so_tien_trinh.unlink(missing_ok=True)
 
     # ---------- Gọi ----------
