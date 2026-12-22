@@ -26,6 +26,8 @@ TEP = [
     ("nen", "LBH-123-AI/Minimax_h3_latent_Upscaler", "minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors", "latent_upscale_models"),
     # Chế độ chi tiết cao: model trộn PRISM (Singularity V2 + 10Eros-Max), chỉ tải khi ghi rõ nhóm chi-tiet.
     ("chi-tiet", "OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM", "PRISM_DMAD_PDMD_int8.safetensors", "diffusion_models"),
+    # Chế độ Singularity V3 bản gọn, chỉ tải khi ghi rõ nhóm singularity; máy thuê không tự tải.
+    ("singularity", "DataifyResearch/Minimax-h3_Singularity_V3", "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors", "diffusion_models"),
     ("goc", COMFY, "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors", "diffusion_models"),
     ("goc", COMFY, "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors", "diffusion_models"),
     ("tang-toc", "lightx2v/Minimax-H3-Turbo-Fusion", "pruned/minimax_h3_ref2v_turbo_fusion_8step_v1.0_lite_r32_pruned_comfyui.safetensors", "loras"),

@@ -14,6 +14,7 @@ from .graph import FPS, co_hinh, khung_hop_le
 from .loi import Loi
 from .media import CongCu
 from .prompt import TepKem, chuan_hoa
+from .tai_model import NHOM_TUY_CHON
 
 DO_PHAN_GIAI = {"480p": 480, "768p": 768, "1080p": 1080}
 TI_LE = ("16:9", "9:16", "4:3", "3:4", "1:1", "21:9")
@@ -46,7 +47,8 @@ class YeuCau(BaseModel):
     resolution: Literal["480p", "768p", "1080p"] = "768p"
     seconds: int = Field(5, ge=4, le=15)
     # chi_tiet: model PRISM (da, chi tiết thật hơn; mặt người thật có thể lệch ảnh mẫu), chỉ ảnh tham chiếu.
-    quality: Literal["nhanh", "dep", "chi_tiet"] = "dep"
+    # singularity_v3: hiệu ứng có phần mạnh hơn; clip nhiều góc máy hay tự thêm góc, có lần thừa người. Chỉ ảnh tham chiếu.
+    quality: Literal["nhanh", "dep", "chi_tiet", "singularity_v3"] = "dep"
     style: Literal["nguoi_that", "hoat_hinh_3d", "donghua_3d", "hanh_dong"] | None = None
     generate_audio: bool = True
     seed: int | None = Field(None, ge=0, le=2**53)
@@ -64,7 +66,8 @@ def _doc(ten: str) -> dict:
 
 
 SOL_TU_GB = 30
-# Chế độ Đẹp lưu MP4 ít nén: CRF 18 mặc định của ComfyUI làm mất 2–3% chi tiết (đo 17/12/2026).
+TEN_TUY_CHON = {"chi_tiet": "Chi tiết cao (PRISM)", "singularity_v3": "Singularity V3"}
+# Mọi chế độ trừ Nhanh lưu MP4 ít nén: CRF 18 mặc định của ComfyUI làm mất 2–3% chi tiết (đo 17/12/2026).
 CRF_DEP = 12.0
 
 
@@ -82,7 +85,7 @@ class KhoModel:
         nho = card_gb is not None and card_gb < SOL_TU_GB
         # Nối tiếp luôn giải mã bằng bộ gốc: Sol giải mã cả dải nối một lúc, tốn bộ nhớ card gấp nhiều lần.
         self.vae_goc = goc
-        tep["vae_hinh_dep"] = tep["vae_hinh_chi_tiet"] = sol if ch.giai_ma == "sol" else goc
+        tep["vae_hinh_dep"] = tep["vae_hinh_chi_tiet"] = tep["vae_hinh_singularity_v3"] = sol if ch.giai_ma == "sol" else goc
         tep["vae_hinh_nhanh"] = goc if ch.giai_ma == "goc" or (not ch.giai_ma and nho) else sol
         if ch.bo_doc_chu:
             if self.khoa.get(ch.bo_doc_chu, {}).get("thu_muc") != "text_encoders":
@@ -94,7 +97,7 @@ class KhoModel:
         return bool(t) and any((f := m / t["thu_muc"] / ten).is_file() and f.stat().st_size == t["co"] for m in self.ch.models)
 
     def nhan(self, quality: str, loai: str) -> bool:
-        """Chế độ này có chạy loại yêu cầu này không (chi_tiet chỉ nhận ảnh tham chiếu)."""
+        """Chế độ này có chạy loại yêu cầu này không (chế độ tùy chọn chỉ nhận ảnh tham chiếu)."""
         return loai in self.che_do["che_do"][quality]
 
     def cach(self, quality: str, loai: str) -> dict:
@@ -113,6 +116,13 @@ class KhoModel:
         cd = self.cach(quality, loai)
         can = [v for k, v in self.tep_cho(quality, cd).items() if k != "phong_to" or cd["cach"] == "selflift"] + ([cd["tang_toc"][0]] if cd.get("tang_toc") else [])
         return [t for t in can if not self.co(t)]
+
+    def cau_thieu(self, ten: str) -> str:
+        """Câu báo thiếu model. Model tùy chọn không nằm trong lượt tải mặc định nên phải nói rõ cách tải."""
+        nhom = self.khoa.get(ten, {}).get("nhom")
+        if cong_tac := NHOM_TUY_CHON.get(nhom):
+            return f"Máy chủ chưa có model tùy chọn {ten}. Chạy lại cai-dat.ps1 với {cong_tac}, hoặc cai-dat/tai_model.py <thư mục models> --nhom {nhom}, để tải."
+        return f"Máy chủ chưa có model {ten}. Chạy cai-dat/tai_model.py để tải."
 
 
 def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Path, truoc: dict | None = None) -> dict:
@@ -167,9 +177,9 @@ def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Pat
 
     loai_viec = "r2v_khoi" if vai["video"] else op
     if not kho.nhan(y.quality, loai_viec):
-        raise Loi("QUALITY_UNSUPPORTED", "Chế độ chi tiết cao (PRISM) chỉ nhận ảnh tham chiếu, chưa nhận chữ thuần, ảnh khung đầu/cuối hay video khối. Chọn chế độ Đẹp cho các loại đó.")
+        raise Loi("QUALITY_UNSUPPORTED", f"Chế độ {TEN_TUY_CHON[y.quality]} chỉ nhận ảnh tham chiếu, chưa nhận chữ thuần, ảnh khung đầu/cuối hay video khối. Chọn chế độ Đẹp cho các loại đó.")
     if thieu := kho.thieu(y.quality, loai_viec):
-        raise Loi("MODEL_MISSING", f"Máy chủ chưa có model {thieu[0]}. Chạy cai-dat/tai_model.py để tải.", 409)
+        raise Loi("MODEL_MISSING", kho.cau_thieu(thieu[0]), 409)
     cd = kho.cach(y.quality, loai_viec)
     rong, cao = co_hinh(y.aspect_ratio, DO_PHAN_GIAI[y.resolution])
     khung, tong, het_hien, noi, nhac_noi = y.seconds * FPS, khung_hop_le(y.seconds * FPS), y.seconds * FPS, None, []
@@ -217,7 +227,7 @@ def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Pat
         video.append(chuan)
     viec = {"che_do": op, "loi_dan": loi_dan, "rong": rong, "cao": cao, "khung": khung, "hat": y.seed if y.seed is not None else secrets.randbelow(2**32),
             "anh_dau": dau, "anh_cuoi": cuoi, "anh": [m for _, m in vai["image"]], "video": video, "tieng": [m for _, m in vai["audio"]],
-            "co_tieng": y.generate_audio, "tieng_goc": nhep.id if nhep else None, "crf": CRF_DEP if y.quality in ("dep", "chi_tiet") else None,
+            "co_tieng": y.generate_audio, "tieng_goc": nhep.id if nhep else None, "crf": None if y.quality == "nhanh" else CRF_DEP,
             "tong": tong, "het_hien": het_hien, "noi": noi}
     tep_model = kho.tep_cho(y.quality, cd)
     if noi:

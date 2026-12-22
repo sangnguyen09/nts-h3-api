@@ -9,7 +9,8 @@ Máy H3 làm video kèm tiếng bằng model MiniMax H3, chạy ngay trên card 
 - Ổ đĩa còn trống:
   - card RTX 50xx: khoảng 65 GB (48 GB model, 15 GB phần mềm);
   - card đời trước (RTX 40xx, RTX 30xx): khoảng 75 GB (58 GB model);
-  - chọn thêm chế độ Chi tiết cao: thêm 20 GB.
+  - chọn thêm chế độ Chi tiết cao: thêm 20 GB;
+  - chọn thêm chế độ Singularity V3: thêm 21 GB.
 - Mạng ổn định. Lần cài đầu tải khoảng 55–80 GB, mất từ một tới vài giờ tùy mạng.
 
 ## Các bước cài
@@ -30,6 +31,7 @@ Từ đó app tự bật máy H3 khi bạn tạo video. Rảnh 10 phút thì má
 ## Tùy chọn khi cài
 Thêm vào cuối lệnh ở bước 3:
 - `-ChiTiet`: tải thêm model chế độ **Chi tiết cao** (da và chi tiết thật hơn, chỉ nhận ảnh tham chiếu).
+- `-SingularityV3`: tải thêm model chế độ **Singularity V3** (thử nghiệm: hiệu ứng có phần mạnh hơn, hợp clip ngắn, chỉ nhận ảnh tham chiếu).
 - `-Models E:\h3-models`: để model ở ổ khác khi ổ đang cài không đủ chỗ.
 - `-CoSan E:\models-cu`: thư mục đã có sẵn model MiniMax H3 (ví dụ của ComfyUI cũ). Tệp đúng cỡ ở đó thì không tải lại.
 

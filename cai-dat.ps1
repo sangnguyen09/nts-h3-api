@@ -8,13 +8,15 @@ Tùy chọn:
     -Models D:\h3-models     để model ở thư mục khác (mặc định comfy\models trong thư mục này)
     -CoSan E:\models-cu      thư mục models đã có sẵn; tệp đúng cỡ ở đó thì không tải lại (nhiều thư mục: cách nhau bằng dấu phẩy)
     -ChiTiet                 tải thêm model chế độ Chi tiết cao (PRISM, 20,3 GB)
+    -SingularityV3           tải thêm model chế độ Singularity V3 (21 GB)
 
 Chạy lại bao nhiêu lần cũng được: phần đã xong được bỏ qua, phần tải dở được tải tiếp.
 #>
 param(
     [string]$Models = "",
     [string[]]$CoSan = @(),
-    [switch]$ChiTiet
+    [switch]$ChiTiet,
+    [switch]$SingularityV3
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -84,6 +86,7 @@ $doi = @("chay.py", "cai", "--uv", $uv)
 if ($Models) { $doi += @("--models", $Models) }
 if ($CoSan.Count -gt 0) { $doi += "--co-san"; $doi += $CoSan }
 if ($ChiTiet) { $doi += "--chi-tiet" }
+if ($SingularityV3) { $doi += "--singularity-v3" }
 Push-Location $Goc
 try {
     & $py @doi

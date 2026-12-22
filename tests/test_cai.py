@@ -16,6 +16,9 @@ def test_chon_model_theo_card_va_chi_tiet():
     moi, cu = ten(cai.can_tai(12.0, 32, False)), ten(cai.can_tai(8.9, 24, False))
     assert DOC_CHU_CU in cu and DOC_CHU_CU not in moi and "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors" in moi
     assert "PRISM_DMAD_PDMD_int8.safetensors" not in moi and "PRISM_DMAD_PDMD_int8.safetensors" in ten(cai.can_tai(12.0, 32, True))
+    v3 = "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors"
+    assert v3 not in moi | ten(cai.can_tai(12.0, 32, True)) and v3 in ten(cai.can_tai(12.0, 32, False, True))
+    assert "PRISM_DMAD_PDMD_int8.safetensors" not in ten(cai.can_tai(12.0, 32, False, True)), "chọn V3 không kéo theo PRISM"
     sol = [t for t in moi if "sol" in t]
     assert sol and not set(sol) & cu, "card dưới 30 GB không dùng bộ giải mã Sol nên không tải"
 

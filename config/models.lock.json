@@ -245,6 +245,17 @@
    "co": 20284678584,
    "sha256": "948e1d56621f5e76677d515939c716ebf85de8131e4e498013c87ec9e4edba46",
    "giay_phep": "other"
+  },
+  {
+   "ten": "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors",
+   "nhom": "singularity",
+   "thu_muc": "diffusion_models",
+   "kho": "DataifyResearch/Minimax-h3_Singularity_V3",
+   "duong": "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors",
+   "phien_ban": "6a071b1cab44c5ace5b611644673683005d42653",
+   "co": 20967647456,
+   "sha256": "3aa181e678330a715906865a68e6189fcc1202498092e9b98fe2e7eec095230c",
+   "giay_phep": null
   }
  ]
 }

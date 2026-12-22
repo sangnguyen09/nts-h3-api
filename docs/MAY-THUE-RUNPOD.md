@@ -81,8 +81,16 @@ docker run --rm --gpus all -p 127.0.0.1:8650:8600 -e RUNPOD_POD_ID=thu -e RUNPOD
 - Tệp nhận về đúng luật app: 864×480, 24 khung/giây, 120 khung, đúng 5,000 giây, có tiếng. Đúng mặt, nón, áo của ảnh tham chiếu.
 - Cả lượt 33,2 phút, khoảng 0,77 USD. Tiền 24 giờ chạm trần 2 USD lúc việc đang chạy: app chỉ chặn việc mới, làm xong việc đang chạy rồi xóa máy ngay, nên vượt trần khoảng 0,09 USD.
 
+## Video thứ hai trên cùng máy (18/12/2026, gói 0.2.2)
+- RTX 5090 Na Uy (`EUR-NO-1`). Bật 09:16, sẵn sàng 09:21 (khoảng 5 phút, có kéo gói 0.2.2).
+- Hai video Nhanh, 5 giây, 480p, 3 ảnh, đặt liền nhau (video 2 nằm hàng chờ).
+- Video 1: bắt đầu 09:21:38, nạp model khoảng 26,5 phút (`job.stage` = `loading`), vẽ và ghép khoảng 1 phút, xong khoảng 09:49:28.
+- Video 2: model đã nạp (`warm` = `true`), làm xong trong **khoảng 20 giây**: sau 10 giây đã vẽ được 62%, tệp về app lúc 09:49:50.
+- Cả hai tệp đúng luật app: 864×480, 24 khung/giây, 120 khung, 5,000 giây, có tiếng.
+- Tắt máy bằng tay ngay khi xong: cả lượt 33,9 phút, khoảng 0,79 USD.
+- Kết luận: trên máy thuê, gần như toàn bộ thời gian của video đầu là nạp model từ ổ mạng. Video sau rẻ cỡ 0,01 USD mỗi clip 5 giây 480p. Nên bật một lần, làm cả loạt clip liền nhau.
+
 ## Chưa kiểm được (cần chạy thật)
-- Video thứ hai trên cùng một máy (model đã nạp vào card) mất bao lâu.
 - Tốc độ đọc của ổ chung, và chép model sang ổ đĩa của máy trước khi nạp có nhanh hơn không.
 - Lớp chuyển tiếp nhận tệp gửi lên lớn tới đâu.
 

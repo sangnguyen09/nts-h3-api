@@ -108,6 +108,20 @@
    "chu_y": "comfy kitchen attention",
    "model": "PRISM_DMAD_PDMD_int8.safetensors",
    "tang_toc": null
+  },
+  "thang-v3": {
+   "_ghi": "Như thang-fusion nhưng thay model bằng Singularity V3 bản gọn (kho DataifyResearch): hiệu ứng có phần mạnh hơn, giữ mặt gần như model thường, không nét hơn. Clip dài nhiều góc máy hay thêm góc tự chế và có lần thừa người (đo 20/12/2026, hai lượt hạt giống). Chỉ ảnh tham chiếu.",
+   "cach": "thang",
+   "bo_mau": "euler",
+   "buoc": 8,
+   "shift_hinh": 12.0,
+   "shift_tieng": 3.0,
+   "chu_y": "comfy kitchen attention",
+   "model": "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors",
+   "tang_toc": [
+    "minimax_h3_ref2v_turbo_fusion_8step_v1.0_lite_r32_pruned_comfyui.safetensors",
+    1.0
+   ]
   }
  },
  "che_do": {
@@ -125,6 +139,9 @@
   },
   "chi_tiet": {
    "r2v": "thang-prism"
+  },
+  "singularity_v3": {
+   "r2v": "thang-v3"
   }
  }
 }

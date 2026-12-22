@@ -6,10 +6,11 @@ API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy
 
 ## Làm được gì
 - Tạo video kèm tiếng: từ chữ (`t2v`), từ ảnh khung đầu và khung cuối (`i2v`), từ ảnh, video, giọng tham chiếu (`r2v`). Dài 4–15 giây; cỡ 480p, 768p, 1080p.
-- Ba chế độ:
+- Ba chế độ, thêm một chế độ thử nghiệm:
   - **Nhanh**: 8 bước, để thử ý, xem diễn xuất;
   - **Đẹp**: vẽ hai chặng (SelfLift), tới 1080p;
-  - **Chi tiết cao**: model trộn PRISM, da và chi tiết thật hơn, chỉ nhận ảnh tham chiếu.
+  - **Chi tiết cao**: model trộn PRISM, da và chi tiết thật hơn, chỉ nhận ảnh tham chiếu;
+  - **Singularity V3** (thử nghiệm): hiệu ứng có phần mạnh hơn, hợp clip ngắn ít góc máy, chỉ nhận ảnh tham chiếu, chưa có trên máy thuê.
 - Nối tiếp video thành cảnh dài liền mạch (`continue_from`).
 - Bốn kiểu phim gắn sẵn LoRA (tệp nhỏ gắn thêm để đổi phong cách): người thật, hoạt hình 3D, hoạt hình 3D Trung Quốc, hành động.
 - Một hàng chờ, mỗi lúc làm một video; hủy được; gửi trùng không tạo hai việc.
@@ -19,7 +20,7 @@ API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy
 - Windows 10/11 64-bit (bộ cài một lệnh), hoặc Linux (cài tay, chưa thử bộ cài).
 - Card NVIDIA từ 24 GB, driver hỗ trợ CUDA 13.0.
 - RAM từ 64 GB (ComfyUI giữ khoảng 43 GB sau mỗi video).
-- Ổ trống khoảng 65 GB (card RTX 50xx) hoặc 75 GB (card đời trước); thêm 20 GB nếu dùng chế độ Chi tiết cao.
+- Ổ trống khoảng 65 GB (card RTX 50xx) hoặc 75 GB (card đời trước); thêm 20 GB nếu dùng chế độ Chi tiết cao, thêm 21 GB nếu dùng Singularity V3.
 
 ## Cài trên Windows bằng một lệnh
 1. Tải kho này (nút **Code**, **Download ZIP**), giải nén vào thư mục không dấu, ví dụ `D:\nts-h3`.
@@ -85,12 +86,30 @@ Chưa có tài khoản RunPod? [Đăng ký qua link giới thiệu](https://runp
 App NTSVideoMaker thuê máy khi bạn bấm Bật, chạy gói dựng sẵn `ghcr.io/sangnguyen09/nts-h3-api:0.2.2` (từ `cloud/Dockerfile`), máy rảnh thì tự tắt và tự xóa. Chi tiết, giá, cách dựng gói: [docs/MAY-THUE-RUNPOD.md](docs/MAY-THUE-RUNPOD.md).
 
 ## Số đo tham khảo (RTX 5090, 32 GB)
+Đo ngày 22/12/2026 trên máy Windows 11, 96 GB RAM, model trên ổ NVMe. «Giây máy» tính từ lúc máy bắt đầu làm tới lúc có tệp MP4, model đã nạp sẵn. Khung 16:9, có tiếng.
+
+Video 5 giây từ 2 ảnh và 1 giọng tham chiếu:
+
+| Chế độ | 480p | 768p | 1080p |
+|---|---|---|---|
+| Nhanh | 22 | 66 | chưa đo |
+| Đẹp | 29 | 82 | 219 |
+| Chi tiết cao | chưa đo | 86 | 231 |
+| Singularity V3 | chưa đo | 85 | 234 |
+
+Chế độ Đẹp, 768p, loại khác:
+
 | Việc | Giây máy |
 |---|---|
-| Nhanh, 480p, 5 giây, từ chữ | khoảng 50–60 |
-| Từ 5 ảnh tham chiếu, 1280×544, 5 giây | khoảng 126 |
-| Chi tiết cao, 768p, 5 giây (gồm nạp model) | khoảng 90 |
-| Nối tiếp (đè 39 khung) | khoảng 22 cho mỗi giây video mới |
+| Chỉ từ chữ, 5 giây | 47 |
+| Từ 2 ảnh và giọng, 10 giây | 201 |
+| Từ 2 ảnh và giọng, 15 giây | 374 |
+| Từ 4 ảnh và 1 video tham chiếu, 6 giây | 193 |
+| Nối tiếp (đè 39 khung; đo 17/12/2026) | khoảng 22 cho mỗi giây video mới |
+
+- Video đầu tiên sau khi bật máy chậm thêm khoảng 20 giây để nạp model; đổi chế độ chậm thêm 3–8 giây.
+- Video dài tốn nhiều hơn theo tỉ lệ: 15 giây mất gấp khoảng 4,5 lần 5 giây.
+- Mỗi ô phần lớn là một lượt đo; hai lượt Đẹp 768p lệch nhau 0,5 giây. Card khác, RAM ít hơn hay ổ chậm hơn thì số sẽ khác.
 
 ## Đóng gói zip cho người dùng khác
 `uv run python cai-dat/dong_goi.py --ra <thư mục ra>` nén phần máy H3 cần lúc chạy, lấy từ bản đã commit, kèm giấy phép MiniMax H3 và tệp NOTICE.

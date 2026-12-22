@@ -1,7 +1,7 @@
 """Tải model theo config/models.lock.json vào <thư mục models>, tải tiếp được khi đứt, kiểm sha256 từng tệp.
 
 Dùng: python cai-dat/tai_model.py <thư mục models> [--nhom nen,tang-toc] [--co-san <thư mục models khác>]
-  --nhom     chỉ tải các nhóm này (mặc định: nen, tang-toc, kieu-phim; nhóm «goc», «doc-chu-cu» và «chi-tiet» (model PRISM 20,3 GB cho chế độ chi tiết cao) chỉ tải khi ghi rõ)
+  --nhom     chỉ tải các nhóm này (mặc định: nen, tang-toc, kieu-phim; nhóm «goc», «doc-chu-cu», «chi-tiet» (model PRISM 20,3 GB cho chế độ chi tiết cao) và «singularity» (Singularity V3, 21 GB) chỉ tải khi ghi rõ)
   --co-san   thư mục models đã có; tệp nằm sẵn ở đó, đúng cỡ, thì không tải lại
 Mã thật ở h3api/tai_model.py.
 """

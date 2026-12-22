@@ -19,7 +19,7 @@ Thân yêu cầu là chính nội dung tệp, không cần khai kiểu. Nhận P
 | `seconds` | 4–15 | 5 |
 | `resolution` | `480p`, `768p`, `1080p` (cạnh ngắn) | `768p` |
 | `aspect_ratio` | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | `16:9` |
-| `quality` | `nhanh`, `dep`, `chi_tiet` | `dep` |
+| `quality` | `nhanh`, `dep`, `chi_tiet`, `singularity_v3` | `dep` |
 | `style` | `nguoi_that`, `hoat_hinh_3d`, `donghua_3d`, `hanh_dong` | không |
 | `generate_audio` | `true`, `false` | `true` |
 | `seed` | số nguyên; cùng số thì ra cùng video | ngẫu nhiên |
@@ -39,9 +39,10 @@ Thân yêu cầu là chính nội dung tệp, không cần khai kiểu. Nhận P
 
 Chế độ suy ra từ tệp: không tệp là `t2v`, có khung đầu/cuối là `i2v`, có `reference` là `r2v`.
 
-`quality`: `dep` tự chọn cách chạy theo nội dung (có video khối thì bám khung, chỉ có ảnh thì ưu tiên mặt sạch). `nhanh` để thử ý, nên đi với `480p`: 5 giây mất khoảng 20–30 giây máy trên RTX 5090, có video khối khoảng 55–75 giây; có video khối mà để `nhanh` ở cỡ lớn hơn thì khung dễ lệch.
+`quality`: `dep` tự chọn cách chạy theo nội dung (có video khối thì bám khung, chỉ có ảnh thì ưu tiên mặt sạch). `nhanh` để thử ý, nên đi với `480p`: 5 giây mất khoảng 22 giây máy trên RTX 5090 (bảng tốc độ đủ các chế độ ở `README.md`), có video khối khoảng 55–75 giây; có video khối mà để `nhanh` ở cỡ lớn hơn thì khung dễ lệch.
 `style` chỉ gắn LoRA ở chế độ `dep`.
 `chi_tiet` (chi tiết cao): model trộn PRISM_DMAD_PDMD (Singularity V2 + 10Eros-Max), 8 bước không LoRA, lịch beta «beta57», CRF 12. Da, vải, cảnh 3D chi tiết hơn `dep`, nhưng mặt người thật có thể lệch ảnh mẫu. **Chỉ nhận ảnh tham chiếu**; chữ thuần, ảnh khung đầu/cuối, video khối trả `QUALITY_UNSUPPORTED`. Cần thêm model 20,3 GB (`cai-dat/tai_model.py --nhom chi-tiet`; máy thuê tự tải). 10Eros-Max là bản tinh chỉnh có cả nội dung người lớn: đọc kỹ trước khi giao khách.
+`singularity_v3` (tùy chọn, thử nghiệm): model Singularity V3 của DataifyResearch kèm LoRA Turbo Fusion 8 bước, CRF 12, thời gian như `dep` khi chỉ có ảnh tham chiếu. Hiệu ứng có phần mạnh hơn, giữ mặt gần như `dep`, nhưng không nét hơn. Hợp clip ngắn, ít góc máy: ở clip 15 giây nhiều góc máy, nó hay tự thêm góc và có lần vẽ thừa người. **Chỉ nhận ảnh tham chiếu**, như `chi_tiet`. Cần thêm model 21 GB (`cai-dat.ps1 -SingularityV3` hoặc `cai-dat/tai_model.py <thư mục models> --nhom singularity`); máy thuê không tự tải, đặt vào thì nhận lỗi `MODEL_MISSING`.
 
 ## Nối tiếp một video (`continue_from`)
 Dùng bộ nút ComfyUI-MiniMaxH3-PrefixStream (MIT): chép đuôi latent của video trước vào đầu video mới, khóa lại bằng mặt nạ tiếng/hình, rồi giải mã cả hai một lần (nút riêng `nts-h3-noi`). Ghép các video nối tiếp liền nhau là ra một cảnh liền, không chỗ nối, không tiếng bụp. Đã thử chuỗi 10 đoạn: giữ mịn tới đoạn cuối.

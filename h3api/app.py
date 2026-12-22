@@ -76,7 +76,8 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
     so, cong_cu, kho = SoViec(ch.du_lieu / "viec.db"), CongCu(ch.ffmpeg), KhoModel(ch, card and card["memory_gb"])
     may = may or MayComfy(ch)
     may.vao.mkdir(parents=True, exist_ok=True)
-    thieu = [m for m in can_cho_api(kho.che_do, kho.kieu, kho.khoa) if not kho.co(m["ten"])] if ch.tai_model else []
+    # Máy thuê không tự tải Singularity V3: thêm 21 GB cho một chế độ ít người dùng thì ai thuê cũng phải trả tiền chờ.
+    thieu = [m for m in can_cho_api(kho.che_do, kho.kieu, kho.khoa, bo={"singularity"}) if not kho.co(m["ten"])] if ch.tai_model else []
     tai_ngam = TaiModel(ch, thieu) if thieu else None
     chay = BoChay(ch, so, may, cong_cu, tai_ngam, tat)
 

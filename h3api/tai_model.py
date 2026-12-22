@@ -14,12 +14,15 @@ import shutil
 import subprocess
 import threading
 import time
-from typing import Callable
+from typing import Callable, Collection
 
 from .cau_hinh import CauHinh, doc_cau_hinh_goc
 from .media import KHONG_CUA_SO
 
 log = logging.getLogger("h3api")
+
+# Model của chế độ tùy chọn: nhóm trong models.lock.json → công tắc của cai-dat.ps1.
+NHOM_TUY_CHON = {"chi-tiet": "-ChiTiet", "singularity": "-SingularityV3"}
 
 
 class LoiTai(Exception):
@@ -91,12 +94,12 @@ def tai(muc: dict, dich: pathlib.Path, bao: Callable[[int], None] = lambda n: No
         tam.replace(dich)
 
 
-def can_cho_api(che_do: dict, kieu: dict, khoa: dict) -> list[dict]:
-    """Các tệp API cần để chạy mọi chế độ và mọi kiểu phim, không lấy bản model gốc dự phòng."""
+def can_cho_api(che_do: dict, kieu: dict, khoa: dict, bo: Collection[str] = ()) -> list[dict]:
+    """Các tệp API cần để chạy mọi chế độ và mọi kiểu phim, không lấy bản model gốc dự phòng. `bo`: nhóm tùy chọn không tải."""
     ten = set(che_do["tep"].values()) | {c["tang_toc"][0] for c in che_do["cach"].values() if c.get("tang_toc")} | {t for k in kieu.values() for t, _ in k["loras"]}
     ten |= {c["model"] for c in che_do["cach"].values() if c.get("model")}
     ten |= {t for t, m in khoa.items() if m["nhom"] == "kieu-phim"}
-    return [khoa[t] for t in sorted(ten)]
+    return [khoa[t] for t in sorted(ten) if khoa[t]["nhom"] not in bo]
 
 
 class TaiModel(threading.Thread):

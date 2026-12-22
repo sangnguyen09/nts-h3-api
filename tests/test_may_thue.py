@@ -68,9 +68,11 @@ def test_chuan_bi_chon_bo_doc_chu_theo_card_va_dia_chi_cong_khai(tmp_path, monke
 
 @pytest.fixture
 def moi_truong(tmp_path, monkeypatch):
-    """Thư mục models chỉ có một phần; `co` chỉ xem tệp có hay không, khỏi tạo tệp hàng chục GB."""
+    """Thư mục models chỉ có một phần; `co` chỉ xem tệp có hay không, khỏi tạo tệp hàng chục GB. Singularity V3 cũng thiếu."""
     khoa = tai_model.doc_khoa()
     for t in khoa[2:]:
+        if t["nhom"] == "singularity":
+            continue
         f = tmp_path / "models" / t["thu_muc"] / t["ten"]
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(b"x")
@@ -102,7 +104,8 @@ def test_tai_model_ngam_thi_bao_phan_tram_va_chua_nhan_viec(moi_truong, monkeypa
                 break
             time.sleep(0.1)
         assert s["ready"] and not s["models"]["downloading"] and s["models"]["done_bytes"] == s["models"]["total_bytes"]
-        # Chỉ tải phần thiếu mà API cần: bộ đọc chữ int8 cho card cũ không cần nên không tải.
+        # Chỉ tải phần thiếu mà API cần: bộ đọc chữ int8 cho card cũ không cần nên không tải. Singularity V3 thiếu nhưng là tùy chọn:
+        # máy thuê vẫn báo sẵn sàng và không tự tải 21 GB.
         assert set(da_tai) == {t["ten"] for t in tai_model.doc_khoa()[:2]} - {may_thue.DOC_CHU_CU}
 
 

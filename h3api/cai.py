@@ -89,13 +89,13 @@ def cai_thu_vien(uv: str, goc: pathlib.Path, comfy: pathlib.Path) -> None:
             raise LoiCai("Cài thư viện hỏng (xem dòng báo lỗi ở trên). Kiểm mạng rồi chạy lại bộ cài.")
 
 
-def can_tai(cc: float | None, gb: int | None, chi_tiet: bool) -> list[dict]:
-    """Các tệp model máy này cần: theo card (card trước đời Blackwell dùng bộ đọc chữ int8), có PRISM khi chọn Chi tiết cao."""
+def can_tai(cc: float | None, gb: int | None, chi_tiet: bool, singularity: bool = False) -> list[dict]:
+    """Các tệp model máy này cần: theo card (card trước đời Blackwell dùng bộ đọc chữ int8), model tùy chọn chỉ có khi được chọn."""
     from .cau_hinh import CauHinh
     from .dat_viec import KhoModel
     from .tai_model import can_cho_api
     kho = KhoModel(CauHinh(models=[], bo_doc_chu=DOC_CHU_CU if cc is not None and cc < 10 else ""), gb)
-    return [m for m in can_cho_api(kho.che_do, kho.kieu, kho.khoa) if chi_tiet or m["nhom"] != "chi-tiet"]
+    return can_cho_api(kho.che_do, kho.kieu, kho.khoa, bo={n for n, chon in (("chi-tiet", chi_tiet), ("singularity", singularity)) if not chon})
 
 
 def tai_model(muc: list[dict], models: pathlib.Path, co_san: list[pathlib.Path]) -> None:
@@ -152,6 +152,7 @@ def chay(doi: list[str], goc: pathlib.Path = GOC) -> None:
     p.add_argument("--models", type=pathlib.Path, default=goc / "comfy" / "models", help="thư mục để model (mặc định comfy\\models)")
     p.add_argument("--co-san", type=pathlib.Path, nargs="*", default=[], help="thư mục models đã có; tệp đúng cỡ ở đó thì không tải lại")
     p.add_argument("--chi-tiet", action="store_true", help="tải thêm model chế độ Chi tiết cao (PRISM, 20,3 GB)")
+    p.add_argument("--singularity-v3", action="store_true", help="tải thêm model chế độ Singularity V3 (21 GB)")
     p.add_argument("--uv", default=shutil.which("uv") or "uv", help="đường dẫn uv.exe")
     a = p.parse_args(doi)
     dau = time.time()
@@ -164,7 +165,7 @@ def chay(doi: list[str], goc: pathlib.Path = GOC) -> None:
         bao("3/6 Cài PyTorch và thư viện (lần đầu khoảng 5 GB)")
         cai_thu_vien(a.uv, goc, comfy)
         bao("4/6 Tải model")
-        tai_model(can_tai(cc, gb, a.chi_tiet), a.models.resolve(), [d.resolve() for d in a.co_san])
+        tai_model(can_tai(cc, gb, a.chi_tiet, a.singularity_v3), a.models.resolve(), [d.resolve() for d in a.co_san])
         bao("5/6 Ghi cấu hình")
         ghi_cau_hinh(comfy, a.models.resolve(), [d.resolve() for d in a.co_san], goc / "cau-hinh.json")
         bao("6/6 Thử PyTorch")

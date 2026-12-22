@@ -356,3 +356,31 @@ def test_che_do_chi_tiet_chay_prism_chi_nhan_anh_tham_chieu(moi, tep):
     assert dat(c, quality="chi_tiet").json()["error"]["code"] == "QUALITY_UNSUPPORTED"
     k = c.get("/v1/capabilities").json()["modes"]["chi_tiet"]
     assert list(k) == ["r2v"] and k["r2v"]["ready"]
+
+
+def test_che_do_singularity_v3_thay_model_giu_cach_chay_dep(moi, tep):
+    c, _, _, d = moi
+    anh = [{"id": c.post("/v1/files", content=(d / "a.png").read_bytes()).json()["id"], "role": "reference"}]
+    v3, dep = (quy_trinh(d, cho(c, dat(c, quality=q, files=anh, seed=7).json()["id"])["id"]) for q in ("singularity_v3", "dep"))
+    # Chỉ khác tệp model: cùng LoRA Turbo Fusion, cùng bộ giải mã gốc, cùng CRF với chế độ Đẹp khi chỉ có ảnh.
+    assert v3["model"]["inputs"]["unet_name"] == "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors"
+    khac = [n for n in v3 if n not in ("model", "luu", "luu_latent") and v3[n] != dep[n]]
+    assert set(v3) == set(dep) and khac == [] and "minimax_h3_ref2v_turbo_fusion_8step_v1.0_lite_r32_pruned_comfyui.safetensors" in json.dumps(v3)
+    assert v3["luu"]["inputs"]["format.codec.encoding.crf"] == 12.0
+    k = c.get("/v1/capabilities").json()["modes"]["singularity_v3"]
+    assert list(k) == ["r2v"] and k["r2v"]["ready"]
+    loi = dat(c, quality="singularity_v3").json()["error"]
+    assert loi["code"] == "QUALITY_UNSUPPORTED" and "Singularity V3" in loi["message"]
+
+
+def test_thieu_model_tuy_chon_thi_chi_dung_cach_tai(moi, tep):
+    c, _, _, d = moi
+    anh = [{"id": c.post("/v1/files", content=(d / "a.png").read_bytes()).json()["id"], "role": "reference"}]
+    f = d / "models" / "diffusion_models" / "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors"
+    f.unlink()
+    try:
+        r = dat(c, quality="singularity_v3", files=anh)
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "MODEL_MISSING") and "-SingularityV3" in r.json()["error"]["message"] and "--nhom singularity" in r.json()["error"]["message"]
+        assert dat(c, quality="dep", files=anh).status_code == 202, "thiếu model tùy chọn không được chặn chế độ khác"
+    finally:
+        f.write_bytes(b"x")
