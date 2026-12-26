@@ -81,6 +81,19 @@ High-end Chinese 3D animated fantasy series style, realistic-proportioned CG cha
 ```
 Cho hiệu ứng có vòng đời: hiện ra, sống, tắt, cái mới sinh ra.
 
+## Góc máy khác cho clip có sẵn
+Dùng khi gửi `source_clip` (`docs/API.md`). `prompt` tả cảnh bằng một hai câu; `camera` tả chỗ đặt máy mới. API tự ghép phần còn lại.
+1. Ghi đủ bốn điều: máy **đặt ở đâu**, **nhìn về đâu**, thấy **mặt hay lưng**, **ai bên trái, ai bên phải**.
+2. Đừng chỉ viết `reverse angle`, `side view`: H3 chọn cách dễ nhất là lật gương clip gốc hoặc giữ góc cũ.
+3. Gửi ảnh nền nhìn từ phía máy mới (`background`), không thì H3 tự nghĩ ra bối cảnh phía đó.
+4. Đứng sau lưng thì trái phải đổi chỗ so với clip gốc.
+
+| Góc | Câu mẫu cho `camera` |
+|---|---|
+| Sau lưng hai người | `behind the two men, at the back of the shop, looking past their backs out of the open shop front to the sunlit street; their faces are turned away from this camera, the heavyset man on the left and the slim man on the right` |
+| Cận mặt một người | `a tight close-up of the heavyset man's face, the camera close to him at eye level, his face fills the frame from the first frame to the last, the slim man stays outside this framing, the shop shelves blurred behind him` |
+| Góc nghiêng | `the side of the table: the camera stands beside the slim man at the left end of the table, at seated eye level, and shows both men in side profile facing the right edge of the frame, the slim man near the camera and the heavyset man just beyond him` |
+
 ## Chuỗi nhiều đoạn, cảnh đánh nhiều góc máy
 Rút từ bộ 18 lời dẫn đi kèm video hướng dẫn PrefixStream (kênh AI老腊肉, 16/12/2026; hai phim 30 và 60 giây, mỗi đoạn 5 giây, khuôn 6 phần). Chỉ học cấu trúc, không chép lời dẫn của kênh vào kho này.
 1. **Mỗi đoạn 5 giây là một lời dẫn riêng, giờ đếm lại từ 0.** Mọi đoạn gửi cùng ảnh, cùng thứ tự ảnh.

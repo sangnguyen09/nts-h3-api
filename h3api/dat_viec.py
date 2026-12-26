@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import chan
+from . import chan, goc_may
 from .cau_hinh import CauHinh, doc_cau_hinh_goc
 from .graph import FPS, co_hinh, khung_hop_le
 from .loi import Loi
@@ -27,7 +27,8 @@ KHUNG_TOI_DA = 362
 class TepGui(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(pattern=r"^[0-9a-f]{32}\.[a-z0-9]{3,4}$")
-    role: Literal["reference", "first_frame", "last_frame", "drive_audio"] = "reference"
+    # source_clip, background: chỉ cho góc máy khác. Clip cần góc mới, và ảnh chụp bối cảnh nhìn từ chỗ đặt máy mới.
+    role: Literal["reference", "first_frame", "last_frame", "drive_audio", "source_clip", "background"] = "reference"
     note: str = Field("", max_length=600)
     # Chỉ cho video tham chiếu: «blocking» lấy góc máy, vị trí, nhịp (thu còn 480p, nhanh); «full» giữ cỡ gốc khi cần cả chi tiết hình.
     detail: Literal["blocking", "full"] = "blocking"
@@ -42,7 +43,9 @@ class LoraGui(BaseModel):
 class YeuCau(BaseModel):
     model_config = ConfigDict(extra="forbid")
     prompt: str
-    operation: Literal["t2v", "i2v", "r2v"] | None = None
+    operation: Literal["t2v", "i2v", "r2v", "angle"] | None = None
+    # Góc máy khác (có tệp source_clip): máy mới đặt ở đâu, nhìn về đâu. Độ dài và tỉ lệ khung khi đó lấy theo clip gốc.
+    camera: str | None = Field(None, max_length=4000)
     aspect_ratio: Literal["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"] = "16:9"
     resolution: Literal["480p", "768p", "1080p"] = "768p"
     seconds: int = Field(5, ge=4, le=15)
@@ -125,19 +128,104 @@ class KhoModel:
         return f"Máy chủ chưa có model {ten}. Chạy cai-dat/tai_model.py để tải."
 
 
+def _tep(f: TepGui, thu_muc_tep: pathlib.Path) -> tuple[pathlib.Path, str]:
+    """(đường dẫn, loại) của một tệp đã gửi lên."""
+    tep = thu_muc_tep / f.id
+    if not tep.is_file():
+        raise Loi("FILE_NOT_FOUND", f"Không còn tệp {f.id} trên máy chủ. Gửi lại tệp rồi đặt lại.", 404)
+    return tep, {"png": "image", "jpg": "image", "webp": "image", "mp4": "video"}.get(tep.suffix[1:], "audio")
+
+
+def _loi_che_do(quality: str) -> Loi:
+    return Loi("QUALITY_UNSUPPORTED", f"Chế độ {TEN_TUY_CHON[quality]} chỉ nhận ảnh tham chiếu, chưa nhận chữ thuần, ảnh khung đầu/cuối, video khối hay góc máy khác. Chọn chế độ Đẹp cho các loại đó.")
+
+
+def _kiem_lora(kho: KhoModel, loras: list[tuple[str, float]]) -> None:
+    for ten, _ in loras:
+        if kho.khoa.get(ten, {}).get("nhom") != "kieu-phim":
+            raise Loi("LORA_UNKNOWN", f"Không có LoRA tên {ten} trong danh sách được dùng.")
+        if not kho.co(ten):
+            raise Loi("MODEL_MISSING", f"Máy chủ chưa có LoRA {ten}. Chạy cai-dat/tai_model.py để tải.", 409)
+
+
+def _lap_goc(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Path) -> dict:
+    """Góc máy khác cho một clip có sẵn (operation `angle`). Độ dài, tỉ lệ khung, tiếng đều theo clip gốc."""
+    if y.operation not in (None, "angle"):
+        raise Loi("OPERATION_MISMATCH", f"Yêu cầu ghi {y.operation} nhưng các tệp gửi kèm là của angle.")
+    if y.continue_from:
+        raise Loi("FILES_CONFLICT", "Góc máy khác không dùng chung với nối tiếp video.")
+    clip, anh = [], []
+    for f in y.files:
+        tep, loai = _tep(f, thu_muc_tep)
+        if f.role == "source_clip":
+            if loai != "video":
+                raise Loi("FILE_WRONG_TYPE", "Clip gốc phải là video.")
+            clip.append(tep)
+        elif f.role in ("reference", "background") and loai == "image":
+            anh.append(f)
+        else:
+            raise Loi("FILES_CONFLICT", "Góc máy khác chỉ nhận một clip gốc và các ảnh tham chiếu, không nhận khung đầu/cuối, video hay tệp tiếng khác.")
+    if len(clip) > 1 or sum(f.role == "background" for f in anh) > 1:
+        raise Loi("TOO_MANY_FILES", "Góc máy khác chỉ nhận một clip gốc và một ảnh nền phía mới.")
+    if len(anh) > GIOI_HAN["images"]:
+        raise Loi("TOO_MANY_FILES", f"Nhận tối đa {GIOI_HAN['images']} ảnh tham chiếu, đang có {len(anh)}.")
+
+    loai_viec = "angle" if anh else "angle_text"
+    if not kho.nhan(y.quality, loai_viec):
+        raise _loi_che_do(y.quality)
+    if thieu := kho.thieu(y.quality, loai_viec):
+        raise Loi("MODEL_MISSING", kho.cau_thieu(thieu[0]), 409)
+    cd, loras = kho.cach(y.quality, loai_viec), [(l.name, l.strength) for l in y.loras or []]
+    _kiem_lora(kho, loras)
+
+    do = cong_cu.do(clip[0])
+    if max(do.rong, do.cao) > goc_may.TI_LE_TOI_DA * min(do.rong, do.cao):
+        raise Loi("FILE_UNSUPPORTED", f"Clip gốc {do.rong}×{do.cao} quá dài so với bề ngang, chưa làm góc máy khác được.")
+    khung = round((do.khung / do.fps if do.khung and do.fps else do.giay) * FPS)
+    if khung > KHUNG_TOI_DA:
+        raise Loi("FILES_TOO_LONG", f"Clip gốc dài {khung / FPS:.1f} giây, tối đa {KHUNG_TOI_DA / FPS:.0f} giây.")
+    dau = 0 if any(f.role == "background" for f in anh) or khung + goc_may.DUNG_DAU > KHUNG_TOI_DA else goc_may.DUNG_DAU
+    ngang, tong = do.rong >= do.cao, khung_hop_le(khung + dau)
+    rong, cao = co_hinh(f"{do.rong}:{do.cao}", DO_PHAN_GIAI[y.resolution])
+    loi_dan, nhac = goc_may.loi_dan(y.prompt, y.camera, ngang, [(f.note.strip(), f.role == "background") for f in anh])
+
+    goc = f"{clip[0].stem}.goc-{rong}x{cao}-{dau}-{tong}.mp4"
+    if not (thu_muc_tep / goc).is_file() or (do.co_tieng and not (thu_muc_tep / goc).with_suffix(".wav").is_file()):
+        cong_cu.clip_goc(clip[0], thu_muc_tep / goc, rong, cao, dau, tong, do.co_tieng)
+    tieng = goc.replace(".mp4", ".wav") if do.co_tieng else None
+    if cat := goc_may.cho_cat(cong_cu.khung_nho(thu_muc_tep / goc, *goc_may.CO_NHO)[dau:]):
+        gio = "; ".join(f"{n / FPS:.2f}".replace(".", ",") for n in cat[:5])
+        nhac.append(f"Clip gốc có chỗ cắt cảnh ở giây {gio}. Góc máy khác chỉ hợp một cú liền: nên cắt clip ra từng cú rồi gửi riêng.")
+    if y.style:
+        nhac.append("Góc máy khác chưa gắn LoRA của kiểu phim (style): hình bám theo clip gốc.")
+    if y.generate_audio and not tieng:
+        nhac.append("Clip gốc không có tiếng nên tiếng của góc mới do H3 tự làm. Đặt generate_audio là false nếu không cần.")
+    tep_model = {**kho.tep_cho(y.quality, cd), "vae_hinh": kho.vae_goc}
+    return {
+        "viec": {"che_do": "angle", "loi_dan": loi_dan, "rong": rong, "cao": cao, "khung": khung, "hat": y.seed if y.seed is not None else secrets.randbelow(2**32),
+                 "anh": [f.id for f in anh], "co_tieng": y.generate_audio, "crf": None if y.quality == "nhanh" else CRF_DEP, "tong": tong,
+                 "goc": {"video": goc, "tieng": tieng, "dau": dau, "ngang": ngang}},
+        "che_do": {k: v for k, v in cd.items() if k != "tang_toc"}, "tep_model": tep_model,
+        "loras": ([tuple(cd["tang_toc"])] if cd.get("tang_toc") else []) + loras, "nhac": nhac,
+        "tep": sorted({f.id for f in y.files} | {goc} | ({tieng} if tieng else set())),
+        "dau_van": f"angle|{rong}x{cao}|{tong}|{len(anh)}",
+    }
+
+
 def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Path, truoc: dict | None = None) -> dict:
     """Trả phần đã kiểm của việc: `viec`, `che_do`, `tep_model`, `loras` đủ để dựng lại đúng quy trình về sau.
     `truoc`: khi nối tiếp, {"viec": phần `viec` của video trước, "tep": đường dẫn latent của nó, "xong": đã xong chưa}."""
     # Chặn nội dung cấm trước mọi việc tốn thời gian; ghi chú ảnh cũng vào lời dẫn nên soi luôn.
-    chan.kiem(y.prompt, *(f.note for f in y.files))
+    chan.kiem(y.prompt, y.camera or "", *(f.note for f in y.files))
+    if any(f.role == "source_clip" for f in y.files):
+        return _lap_goc(y, kho, cong_cu, thu_muc_tep)
+    if y.camera or y.operation == "angle" or any(f.role == "background" for f in y.files):
+        raise Loi("FILES_CONFLICT", "Góc máy khác cần một clip gốc gửi kèm với vai source_clip.")
     vai: dict[str, list[tuple[TepGui, str]]] = {"image": [], "video": [], "audio": []}
     dau = cuoi = nhep = None
     giay = {"video": 0.0, "audio": 0.0}
     for f in y.files:
-        tep = thu_muc_tep / f.id
-        if not tep.is_file():
-            raise Loi("FILE_NOT_FOUND", f"Không còn tệp {f.id} trên máy chủ. Gửi lại tệp rồi đặt lại.", 404)
-        loai = {"png": "image", "jpg": "image", "webp": "image", "mp4": "video"}.get(tep.suffix[1:], "audio")
+        tep, loai = _tep(f, thu_muc_tep)
         if f.role in ("first_frame", "last_frame"):
             if loai != "image":
                 raise Loi("FILE_WRONG_TYPE", "Khung đầu và khung cuối phải là ảnh.")
@@ -177,7 +265,7 @@ def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Pat
 
     loai_viec = "r2v_khoi" if vai["video"] else op
     if not kho.nhan(y.quality, loai_viec):
-        raise Loi("QUALITY_UNSUPPORTED", f"Chế độ {TEN_TUY_CHON[y.quality]} chỉ nhận ảnh tham chiếu, chưa nhận chữ thuần, ảnh khung đầu/cuối hay video khối. Chọn chế độ Đẹp cho các loại đó.")
+        raise _loi_che_do(y.quality)
     if thieu := kho.thieu(y.quality, loai_viec):
         raise Loi("MODEL_MISSING", kho.cau_thieu(thieu[0]), 409)
     cd = kho.cach(y.quality, loai_viec)
@@ -187,6 +275,8 @@ def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Pat
         if not truoc:
             raise Loi("CONTINUE_SOURCE_NOT_FOUND", "Không có video để nối tiếp, hoặc video đó đã bị xóa vì quá hạn giữ.", 404)
         pv = truoc["viec"]
+        if pv.get("goc"):
+            raise Loi("CONTINUE_SOURCE_NOT_READY", "Video góc máy khác chưa nối tiếp được. Nối tiếp clip gốc trước, rồi làm góc máy khác cho đoạn mới.", 409)
         if not truoc["xong"] or "het_hien" not in pv or not pathlib.Path(truoc["tep"]).is_file():
             raise Loi("CONTINUE_SOURCE_NOT_READY", "Video trước chưa xong, hoặc làm từ bản API cũ chưa lưu phần để nối tiếp.", 409)
         if dau or cuoi or nhep:
@@ -206,11 +296,7 @@ def lap_viec(y: YeuCau, kho: KhoModel, cong_cu: CongCu, thu_muc_tep: pathlib.Pat
                 raise Loi("MODEL_MISSING", f"Máy chủ chưa có model {thieu[0]}. Chạy cai-dat/tai_model.py để tải.", 409)
         noi = {"tep": truoc["tep"], "chong": y.overlap_frames, "bat_dau": pv["het_hien"], "cau": kho.che_do.get("noi", {}).get("cau", {})}
     loras = [(l.name, l.strength) for l in y.loras] if y.loras is not None else [tuple(x) for x in (kho.kieu[y.style]["loras"] if y.style and y.quality == "dep" else [])]
-    for ten, _ in loras:
-        if kho.khoa.get(ten, {}).get("nhom") != "kieu-phim":
-            raise Loi("LORA_UNKNOWN", f"Không có LoRA tên {ten} trong danh sách được dùng.")
-        if not kho.co(ten):
-            raise Loi("MODEL_MISSING", f"Máy chủ chưa có LoRA {ten}. Chạy cai-dat/tai_model.py để tải.", 409)
+    _kiem_lora(kho, loras)
 
     loi_dan, nhac = chuan_hoa(y.prompt, op, tong / FPS if noi else y.seconds, TepKem([f.note.strip() for f, _ in vai["image"]], len(vai["video"]), len(vai["audio"]), nhep is not None, tuple(f.detail == "blocking" for f, _ in vai["video"])), bool(dau), bool(cuoi))
     nhac += nhac_noi

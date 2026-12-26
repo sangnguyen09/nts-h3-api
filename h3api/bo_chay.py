@@ -9,6 +9,7 @@ import time
 import httpx
 from websockets.exceptions import WebSocketException
 
+from . import goc_may
 from .cau_hinh import CauHinh
 from .comfy import MayComfy
 from .graph import ViecVe, dung
@@ -111,7 +112,8 @@ class BoChay(threading.Thread):
         if self._huy(ma):
             return None
         self.tien_do["giai_doan"] = "loading"
-        v = ViecVe(**y["viec"], ra=f"h3/{ma}", luu_latent=f"h3/{ma}-lat")
+        # Latent của góc máy khác là cả khung đôi, không nối tiếp được nên không lưu.
+        v = ViecVe(**y["viec"], ra=f"h3/{ma}", luu_latent=None if y["viec"].get("goc") else f"h3/{ma}-lat")
         with self.may.tien_do(ma) as ws:
             self.may.gui(dung(v, y["che_do"], y["tep_model"], [tuple(x) for x in y["loras"]]), ma)
             cuoi = self._theo(ma, y["che_do"], ws)
@@ -126,13 +128,25 @@ class BoChay(threading.Thread):
             raise Loi("OUTPUT_MISMATCH", f"Video ra {do.rong}×{do.cao}, {do.khung} khung, khác yêu cầu {v.rong}×{v.cao}, {v.khung} khung.", 500)
         dich = self.video / f"{ma}.mp4"
         cuoi["tep"].replace(dich)
+        ra = {"rong": do.rong, "cao": do.cao, "khung": do.khung, "giay": do.giay, "co_tieng": do.co_tieng, "byte": dich.stat().st_size, "noi_duoc": False}
+        if v.goc:
+            return {**ra, "canh_bao": self._soat_goc(ma, v.goc, dich)}
         lat = self.may.ra / "h3" / f"{ma}-lat_00001.safetensors"
         if noi_duoc := lat.is_file():
             self.latent.mkdir(parents=True, exist_ok=True)
             lat.replace(self.latent / f"{ma}.safetensors")
         else:
             log.warning("việc %s không lưu được latent, không nối tiếp được", ma)
-        return {"rong": do.rong, "cao": do.cao, "khung": do.khung, "giay": do.giay, "co_tieng": do.co_tieng, "byte": dich.stat().st_size, "noi_duoc": noi_duoc}
+        return {**ra, "noi_duoc": noi_duoc}
+
+    def _soat_goc(self, ma: str, goc: dict, moi) -> list[str]:
+        """So góc mới với clip gốc. Soát hỏng thì bỏ qua: video đã vẽ xong, không vì thế mà mất."""
+        try:
+            nho = lambda t: self.cong_cu.khung_nho(t, *goc_may.CO_NHO)  # noqa: E731
+            return goc_may.soat(nho(self.may.vao / goc["video"])[goc["dau"]:], nho(moi))
+        except (Loi, OSError) as e:
+            log.warning("việc %s không soát được góc máy: %s", ma, e)
+            return []
 
     def _theo(self, ma: str, cd: dict, ws) -> dict | None:
         tong = (cd.get("buoc", 0) + cd.get("buoc_hoan_thien", 0)) or len(cd.get("sigmas", "").split(",")) - 1

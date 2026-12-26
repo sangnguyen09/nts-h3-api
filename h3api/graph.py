@@ -9,11 +9,16 @@ H3 chỉ làm được số khung 17k+5, nên luôn làm dư rồi cắt về đ
 Nối tiếp một video trước (`ViecVe.noi`, cần bộ nút ComfyUI-MiniMaxH3-PrefixStream và nts-h3-noi): chép đuôi latent của
 video trước vào đầu latent mới và khóa lại bằng mặt nạ tiếng/hình, chỉ chạy được cách «thang». Mọi video đều lưu latent
 (`luu_latent`) để về sau nối tiếp được.
+
+Góc máy khác (`ViecVe.goc`, nút riêng NtsH3DatGoc và NtsH3CatGoc): vẽ trên khung rộng gấp đôi, nửa đầu là clip gốc bị khóa, rồi cắt lấy nửa sau.
+Cũng chỉ chạy được cách «thang»; `rong`, `cao` là cỡ của góc mới, không phải của khung lớn.
 """
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+
+from .goc_may import khung_doi
 
 FPS = 24
 BOI = 32
@@ -37,7 +42,7 @@ def co_hinh(ti_le: str, canh_ngan: int) -> tuple[int, int]:
 class ViecVe:
     """Mọi thứ cần để dựng quy trình. Tên tệp là tên trong thư mục input của ComfyUI."""
 
-    che_do: str  # t2v | i2v | r2v
+    che_do: str  # t2v | i2v | r2v | angle
     loi_dan: str
     rong: int
     cao: int
@@ -59,6 +64,8 @@ class ViecVe:
     het_hien: int | None = None
     # Nối tiếp: {"tep": latent video trước, "chong": số khung đè, "bat_dau": khung bắt đầu phần trả trong dải nối, "cau": thông số PrefixStream}.
     noi: dict | None = None
+    # Góc máy khác: {"video": clip gốc đã đủ `tong` khung và đúng cỡ, "tieng": tệp WAV của nó hoặc None, "dau": số khung đứng yên ở đầu phải cắt bỏ, "ngang": hai góc nằm cạnh nhau hay trên dưới}.
+    goc: dict | None = None
     # Tiền tố tệp latent lưu lại để nối tiếp về sau; None = không lưu.
     luu_latent: str | None = None
 
@@ -93,8 +100,9 @@ def dung(viec: ViecVe, cd: dict, tep: dict, loras: list[tuple[str, float]]) -> d
     model = nut("shift", "MiniMaxH3SigmaShift", model=model, shift_video=cd["shift_hinh"], shift_audio=cd["shift_tieng"])
 
     tong = viec.tong or khung_hop_le(viec.khung)
-    chung = dict(clip=clip, vae=vae, prompt=viec.loi_dan, width=viec.rong, height=viec.cao, length=tong)
-    if viec.che_do == "r2v":
+    rong_ve, cao_ve, bat_dau = khung_doi(viec.rong, viec.cao, viec.goc["ngang"]) if viec.goc else (viec.rong, viec.cao, 0)
+    chung = dict(clip=clip, vae=vae, prompt=viec.loi_dan, width=rong_ve, height=cao_ve, length=tong)
+    if viec.che_do == "r2v" or (viec.goc and viec.anh):
         for n, ten in enumerate(viec.anh):
             chung[f"ref_images.ref_image_{n}"] = nut(f"anh{n + 1}", "LoadImage", image=ten)
         for n, ten in enumerate(viec.video):
@@ -118,6 +126,13 @@ def dung(viec: ViecVe, cd: dict, tep: dict, loras: list[tuple[str, float]]) -> d
         cau = nut("noi_cau", "MiniMaxPrefixCacheConfig", cache_mode="Native Masked AV (Recommended)", continuation_frames=str(viec.noi["chong"]), **viec.noi.get("cau", {}))
         nut("noi", "MiniMaxPrefixCacheApplier", model=model, conditioning=duong, cache_config=cau, context_latent=truoc, target_latent=rong)
         model, duong, rong = ["noi", 0], ["noi", 1], ["noi", 3]
+    if viec.goc:
+        if cd["cach"] != "thang":
+            raise ValueError("Góc máy khác chỉ chạy được cách «thang».")
+        nut("goc", "LoadVideo", file=viec.goc["video"])
+        nut("khung_goc", "GetVideoComponents", video=["goc", 0])
+        kem = {"audio": nut("tieng_goc", "LoadAudio", audio=viec.goc["tieng"]), "audio_vae": vae_tieng} if viec.goc["tieng"] else {}
+        rong = nut("dat_goc", "NtsH3DatGoc", images=["khung_goc", 0], vae=vae, rong=rong_ve, cao=cao_ve, bat_dau=bat_dau, ngang=viec.goc["ngang"], **kem)
     if viec.che_do != "r2v" and viec.anh_cuoi and tong != viec.khung:
         # Cổng last_frame ghim vào khung cuối TRƯỚC khi cắt; ghim thêm vào khung cuối SAU khi cắt để video dừng đúng ở ảnh mẫu.
         duong = nut("ghim_cuoi", "MiniMaxH3AddGuide", positive=duong, latent=rong, vae=vae, image=chung["last_frame"], frame_idx=viec.khung - 1)
@@ -156,11 +171,13 @@ def dung(viec: ViecVe, cd: dict, tep: dict, loras: list[tuple[str, float]]) -> d
             them["audio"] = ["giai_ma", 1]
     else:
         hinh = nut("giai_ma", "VAEDecode", samples=latent, vae=vae)
-        if tong != viec.khung:
+        if viec.goc:
+            hinh = nut("cat_goc", "NtsH3CatGoc", images=hinh, bat_dau=bat_dau, rong=viec.rong, cao=viec.cao, ngang=viec.goc["ngang"], dau=viec.goc["dau"], so_khung=viec.khung)
+        elif tong != viec.khung:
             hinh = nut("cat_hinh", "ImageFromBatch", image=hinh, batch_index=0, length=viec.khung)
         if viec.co_tieng:
-            tieng = nut("tieng_goc", "LoadAudio", audio=viec.tieng_goc) if viec.tieng_goc else nut("giai_ma_tieng", "VAEDecodeAudio", samples=latent, vae=vae_tieng)
-            them["audio"] = nut("cat_tieng", "TrimAudioDuration", audio=tieng, start_index=0.0, duration=viec.khung / FPS)
+            tieng = ["tieng_goc", 0] if viec.goc and viec.goc["tieng"] else nut("tieng_goc", "LoadAudio", audio=viec.tieng_goc) if viec.tieng_goc else nut("giai_ma_tieng", "VAEDecodeAudio", samples=latent, vae=vae_tieng)
+            them["audio"] = nut("cat_tieng", "TrimAudioDuration", audio=tieng, start_index=viec.goc["dau"] / FPS if viec.goc else 0.0, duration=viec.khung / FPS)
     nut("ghep", "CreateVideo", images=hinh, fps=float(FPS), **them)
     nen = {"format.codec.encoding": "re-encode", "format.codec.encoding.crf": float(viec.crf)} if viec.crf is not None else {}
     nut("luu", "SaveVideo", video=["ghep", 0], filename_prefix=viec.ra, format="mp4", **{"format.codec": "h264"}, **nen)

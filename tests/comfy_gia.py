@@ -1,5 +1,5 @@
 """ComfyUI giả cho kiểm thử: cùng đường gọi, cùng dạng trả lời, ra MP4 thật nhỏ. Từ khóa trong lời dẫn chọn tình huống:
-SAP = tắt ngang · HETBONHO = lỗi bộ nhớ · CHAM = chạy tới khi bị hủy · SAICO = ra video sai cỡ · TUCHOI = không nhận quy trình."""
+SAP = tắt ngang · HETBONHO = lỗi bộ nhớ · CHAM = chạy tới khi bị hủy · SAICO = ra video sai cỡ · LATGUONG = góc máy khác chỉ lật gương clip gốc · TUCHOI = không nhận quy trình."""
 import argparse
 import asyncio
 import json
@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 p = argparse.ArgumentParser()
 p.add_argument("--port", type=int)
 p.add_argument("--output-directory", type=pathlib.Path)
+p.add_argument("--input-directory", type=pathlib.Path)
 a, _ = p.parse_known_args()
 app, nghe, lich_su, huy, dang = FastAPI(), {}, {}, set(), set()
 
@@ -72,6 +73,8 @@ async def lam(ma, g, chu):
         return
     d = g["dieu_kien"]["inputs"]
     khung = g.get("cat_hinh", {}).get("inputs", {}).get("length", d["length"])
+    if "cat_goc" in g:
+        khung = g["cat_goc"]["inputs"]["so_khung"]
     if g.get("giai_ma", {}).get("class_type") == "NtsH3GiaiMaNoi":
         khung = g["giai_ma"]["inputs"]["so_khung"]
     if "luu_latent" in g:
@@ -80,9 +83,12 @@ async def lam(ma, g, chu):
         lat.write_bytes(b"latent gia")
     ra = a.output_directory / (g["luu"]["inputs"]["filename_prefix"] + "_00001_.mp4")
     ra.parent.mkdir(parents=True, exist_ok=True)
-    co = "320x240" if "SAICO" in chu else f"{d['width']}x{d['height']}"
+    k = g.get("cat_goc", {}).get("inputs") or {"rong": d["width"], "cao": d["height"]}
+    co = "320x240" if "SAICO" in chu else f"{k['rong']}x{k['cao']}"
+    hinh = ["-i", str(a.input_directory / g["goc"]["inputs"]["file"])] if "LATGUONG" in chu else ["-f", "lavfi", "-i", f"color=gray:s={co}:r=24"]
+    loc = ["-map", "0:v", "-vf", "hflip"] if "LATGUONG" in chu else []
     tieng = ["-f", "lavfi", "-i", f"sine=d={khung / 24}"] if "audio" in g["ghep"]["inputs"] else []
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=gray:s={co}:r=24", *tieng, "-frames:v", str(khung), "-preset", "ultrafast", str(ra)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *hinh, *tieng, *loc, *(["-map", "1:a"] if loc and tieng else []), "-frames:v", str(khung), "-preset", "ultrafast", str(ra)], check=True)
     lich_su[ma] = {"status": {"status_str": "success", "messages": []}, "outputs": {"luu": {"images": [{"filename": ra.name, "subfolder": "h3", "type": "output"}]}}}
 
 

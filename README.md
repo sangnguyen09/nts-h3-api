@@ -2,7 +2,7 @@
 
 API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy của bạn (card NVIDIA từ 24 GB) hoặc trên máy thuê RunPod. Miễn phí, mã nguồn mở theo giấy phép GPL-3.0. Dùng kèm app NTSVideoMaker, hoặc gọi thẳng qua HTTP.
 
-> **English:** a self-hosted HTTP API for the MiniMax H3 video model (text-, image- and reference-to-video with audio). It drives a private ComfyUI on a local NVIDIA GPU (24 GB+) or a RunPod pod, ships a one-command Windows installer, normalises prompts to H3's format, and chains clips seamlessly (PrefixStream). Free software under GPL-3.0. Documentation is in Vietnamese. If you rent GPUs, you can support the project by signing up for RunPod via [this referral link](https://runpod.io?ref=pelmuii5): after your first $10 deposit RunPod gives you a one-time $5–500 credit.
+> **English:** a self-hosted HTTP API for the MiniMax H3 video model (text-, image- and reference-to-video with audio). It drives a private ComfyUI on a local NVIDIA GPU (24 GB+) or a RunPod pod, ships a one-command Windows installer, normalises prompts to H3's format, chains clips seamlessly (PrefixStream), and re-shoots an existing clip from a second camera angle. Free software under GPL-3.0. Documentation is in Vietnamese. If you rent GPUs, you can support the project by signing up for RunPod via [this referral link](https://runpod.io?ref=pelmuii5): after your first $10 deposit RunPod gives you a one-time $5–500 credit.
 
 ## Làm được gì
 - Tạo video kèm tiếng: từ chữ (`t2v`), từ ảnh khung đầu và khung cuối (`i2v`), từ ảnh, video, giọng tham chiếu (`r2v`). Dài 4–15 giây; cỡ 480p, 768p, 1080p.
@@ -12,6 +12,7 @@ API tạo video kèm tiếng bằng model **MiniMax H3**, chạy ngay trên máy
   - **Chi tiết cao**: model trộn PRISM, da và chi tiết thật hơn, chỉ nhận ảnh tham chiếu;
   - **Singularity V3** (thử nghiệm): hiệu ứng có phần mạnh hơn, hợp clip ngắn ít góc máy, chỉ nhận ảnh tham chiếu, chưa có trên máy thuê.
 - Nối tiếp video thành cảnh dài liền mạch (`continue_from`).
+- Góc máy khác cho clip có sẵn (`source_clip`): đưa vào một cú quay, nhận lại đúng khoảnh khắc đó từ chỗ đặt máy khác, cùng động tác, cùng tiếng. Chưa có trên máy thuê (gói 0.2.2).
 - Bốn kiểu phim gắn sẵn LoRA (tệp nhỏ gắn thêm để đổi phong cách): người thật, hoạt hình 3D, hoạt hình 3D Trung Quốc, hành động.
 - Một hàng chờ, mỗi lúc làm một video; hủy được; gửi trùng không tạo hai việc.
 - Tự chặn lời dẫn có cảnh tình dục, khỏa thân, xâm hại trẻ em, tuyên truyền khủng bố, giả mạo người thật.
@@ -106,6 +107,8 @@ Chế độ Đẹp, 768p, loại khác:
 | Từ 2 ảnh và giọng, 15 giây | 374 |
 | Từ 4 ảnh và 1 video tham chiếu, 6 giây | 193 |
 | Nối tiếp (đè 39 khung; đo 17/12/2026) | khoảng 22 cho mỗi giây video mới |
+
+Góc máy khác cho clip 5 giây, kèm 3 ảnh (đo 25/12/2026): 480p 63, 768p 264, 1080p 735; clip 8 giây ở 480p 148. Không gửi ảnh nền thì thêm khoảng 30%.
 
 - Video đầu tiên sau khi bật máy chậm thêm khoảng 20 giây để nạp model; đổi chế độ chậm thêm 3–8 giây.
 - Video dài tốn nhiều hơn theo tỉ lệ: 15 giây mất gấp khoảng 4,5 lần 5 giây.

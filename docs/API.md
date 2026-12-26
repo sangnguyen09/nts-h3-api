@@ -27,17 +27,19 @@ Thân yêu cầu là chính nội dung tệp, không cần khai kiểu. Nhận P
 | `client_request_id` | mã của bên gọi; gửi trùng thì nhận lại việc cũ | không |
 | `continue_from` | mã một video đã xong trên máy này; video mới nối tiếp liền hình, liền tiếng (xem dưới) | không |
 | `overlap_frames` | `22`, `39`, `56`: số khung đè lên video trước khi nối tiếp | `39` |
+| `camera` | chỉ cho góc máy khác: máy mới đặt ở đâu, nhìn về đâu, tiếng Anh (xem dưới) | bắt buộc khi có `source_clip` |
 
 `role` của tệp:
 - `reference`: tham chiếu. Ảnh gọi trong lời dẫn là `<Picture 1>` (hoặc `@Image 1`, `Ảnh 1`), video `<Video 1>`, tiếng `<Audio 1>`, đánh số theo thứ tự gửi trong từng loại. Tối đa 9 ảnh, 3 video, 3 tiếng.
 - `first_frame`, `last_frame`: ảnh khung đầu, khung cuối. Không dùng chung với `reference`.
 - `drive_audio`: giọng thu sẵn để nhép môi; video ra giữ đúng tiếng này. Luôn là `<Audio>` cuối cùng.
+- `source_clip`, `background`: chỉ cho góc máy khác (xem dưới).
 
 `detail` chỉ dùng cho video tham chiếu: `blocking` (mặc định) lấy góc máy, vị trí, nhịp và thu video còn 480p để chạy nhanh; `full` giữ cỡ gốc khi cần cả chi tiết hình.
 
 `note` là câu tiếng Anh ngắn tả ảnh, chỉ dùng khi lời dẫn chưa viết theo khuôn 6 phần.
 
-Chế độ suy ra từ tệp: không tệp là `t2v`, có khung đầu/cuối là `i2v`, có `reference` là `r2v`.
+Chế độ suy ra từ tệp: không tệp là `t2v`, có khung đầu/cuối là `i2v`, có `reference` là `r2v`, có `source_clip` là `angle`.
 
 `quality`: `dep` tự chọn cách chạy theo nội dung (có video khối thì bám khung, chỉ có ảnh thì ưu tiên mặt sạch). `nhanh` để thử ý, nên đi với `480p`: 5 giây mất khoảng 22 giây máy trên RTX 5090 (bảng tốc độ đủ các chế độ ở `README.md`), có video khối khoảng 55–75 giây; có video khối mà để `nhanh` ở cỡ lớn hơn thì khung dễ lệch.
 `style` chỉ gắn LoRA ở chế độ `dep`.
@@ -53,6 +55,35 @@ Dùng bộ nút ComfyUI-MiniMaxH3-PrefixStream (MIT): chép đuôi latent của 
 - H3 vẽ tối đa 362 khung một lượt, nên mỗi lượt nối với 39 khung đè tối đa 13 giây.
 - Video gốc được nối tiếp phải còn trên máy (`giu_gio`). Máy thuê xóa hết khi tự tắt, nên chuỗi phải làm xong trong một lần bật.
 - Trạng thái việc có thêm `continue_from`, `overlap_frames`, `continuable` (video này đã lưu phần để nối tiếp). `GET /v1/capabilities` có `continuation: {"ready", "overlap_frames", "max_frames"}`.
+
+## Góc máy khác cho clip có sẵn (`source_clip`)
+Đưa vào một clip (model nào làm cũng được), nhận lại đúng khoảnh khắc đó từ chỗ đặt máy khác: cùng động tác, cùng nhịp, cùng tiếng. H3 vẽ trên khung rộng gấp đôi, nửa đầu là clip gốc bị khóa, API cắt lấy nửa sau.
+```json
+{
+  "prompt": "Two men sit side by side behind a small table in a coffee shop. The slim man leans close and whispers a plan; the heavyset man nods and takes a bite.",
+  "camera": "behind the two men, at the back of the shop, looking past their backs out of the open shop front to the street; their faces are turned away from this camera, the heavyset man on the left and the slim man on the right",
+  "resolution": "768p",
+  "files": [
+    {"id": "…", "role": "source_clip"},
+    {"id": "…", "role": "reference", "note": "the slim man"},
+    {"id": "…", "role": "reference", "note": "the heavyset man"},
+    {"id": "…", "role": "background"}
+  ]
+}
+```
+- `prompt`: một hai câu, ai trong cảnh, ở đâu, đang làm gì. Không dùng khuôn 3 phần hay 6 phần.
+- `camera`: máy đặt ở đâu, nhìn về đâu, ai bên trái, ai bên phải. Tả chung chung («reverse angle») thì H3 hay lật gương clip gốc. Câu mẫu ở `docs/VIET-PROMPT-H3.md`, mục «Góc máy khác».
+- `background`: ảnh bối cảnh nhìn từ chỗ đặt máy mới, tối đa một. Không có thì H3 tự nghĩ ra phần clip gốc không quay tới. Ảnh này cũng giữ góc máy ổn định từ khung đầu, nên gửi mỗi khi có.
+- `reference`: ảnh nhân vật, đồ vật; `note` ghi tên gọi đã dùng trong `prompt`. Ảnh đánh số `<Picture 1>`, `<Picture 2>`… theo thứ tự gửi, tính cả ảnh nền.
+- Clip gốc nên là **một cú liền**, dài 2–15 giây. Có chỗ cắt cảnh thì `warnings` báo ngay lúc đặt.
+- Độ dài, tỉ lệ khung, tiếng theo clip gốc; `seconds`, `aspect_ratio`, `style` không có tác dụng. Clip câm thì H3 tự làm tiếng, không cần thì đặt `generate_audio` là `false`.
+- `nhanh` và `dep` vẽ cùng một cách (8 bước), chỉ khác độ nén MP4. `chi_tiet`, `singularity_v3` không nhận.
+- API tự dò và cắt viền đen quanh góc mới. Không có ảnh nền thì API cho clip gốc đứng yên 1 giây ở đầu rồi cắt bỏ, vì H3 hay mở bằng một góc rộng; lượt đó chậm thêm khoảng 30%.
+- H3 có thể thêm người, xe ở phần nền mới. Không muốn thì tả rõ trong `prompt`: `the street outside is empty`.
+- Khung vẽ rộng gấp đôi nên chậm hơn video thường cùng cỡ: xem bảng tốc độ ở `README.md`.
+- Vẽ xong API so góc mới với clip gốc và ghi vào `warnings` nếu thấy: video chỉ là clip gốc lật gương, một phần video vẫn là góc cũ, hoặc H3 tự cắt cảnh (kèm giây). Đây là gợi ý, vẫn nên xem lại bằng mắt.
+- Video góc máy khác không nối tiếp được (`continuable` là `false`).
+- `GET /v1/capabilities` có `new_angle: {"ready", "max_frames"}`; không có mục này là bản API cũ (gói máy thuê 0.2.2 trở về trước).
 
 ## Khóa ComfyUI
 ComfyUI chạy kèm bị khóa bằng mã bí mật mỗi lần bật (đầu `X-NTS-Comfy`, nút `nts-h3-noi`): chương trình hay trang web khác trên máy gọi thẳng ComfyUI bị trả 403, chỉ API điều khiển được nó.
@@ -88,6 +119,7 @@ Không cần khóa. `{"ok", "name", "version", "engine_running", "busy", "warm",
 | `CONTENT_BLOCKED` (422) | lời dẫn hoặc ghi chú ảnh có chữ thuộc loại máy H3 không làm: cảnh tình dục, khỏa thân, xâm hại trẻ em, tuyên truyền khủng bố, giả mạo người thật (`h3api/chan.py`); câu báo nêu chữ bị chặn; chưa tốn giây máy |
 | `IDEMPOTENCY_CONFLICT` | cùng `client_request_id`, khác nội dung |
 | `CONTINUE_SOURCE_NOT_FOUND` (404), `CONTINUE_SOURCE_NOT_READY`, `CONTINUE_MISMATCH` (409), `CONTINUE_TOO_LONG` | nối tiếp: không có video trước, video trước chưa xong hoặc làm từ bản cũ, khác cỡ, quá dài |
+| `CAMERA_MISSING` | góc máy khác mà thiếu mục `camera` |
 | `BUSY` | xin tắt máy khi còn việc |
 | `MODEL_MISSING` | thiếu tệp model |
 | `MODELS_DOWNLOADING`, `MODELS_DOWNLOAD_FAILED` | máy thuê đang tải model lần đầu, hoặc tải hỏng (503) |

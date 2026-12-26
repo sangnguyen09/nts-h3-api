@@ -1,5 +1,5 @@
 {
- "_ghi": "tep.vae_hinh = bộ giải mã Sol (nhanh gấp 2,4–2,7 lần, tốn thêm 2–6 GB card, nhưng mềm chi tiết hơn), tep.vae_hinh_goc = bộ gốc. Chế độ Đẹp dùng bộ gốc, Nhanh dùng Sol (card dưới 30 GB thì bộ gốc); mục giai_ma ép cả hai (đo 16–17/12/2026). cach = các cách chạy; che_do = mỗi chế độ dùng cách nào cho từng loại yêu cầu (r2v_khoi = có video tham chiếu). Chọn theo bảng so Đợt 2, 16/12/2026: docs/KET-QUA-THU.md. «lift-dmad» lấy số từ workflow Ep4 của kênh NPC học dùng AI.",
+ "_ghi": "tep.vae_hinh = bộ giải mã Sol (nhanh gấp 2,4–2,7 lần, tốn thêm 2–6 GB card, nhưng mềm chi tiết hơn), tep.vae_hinh_goc = bộ gốc. Chế độ Đẹp dùng bộ gốc, Nhanh dùng Sol (card dưới 30 GB thì bộ gốc); mục giai_ma ép cả hai (đo 16–17/12/2026). cach = các cách chạy; che_do = mỗi chế độ dùng cách nào cho từng loại yêu cầu (r2v_khoi = có video tham chiếu; angle = góc máy khác có ảnh kèm, angle_text = góc máy khác không ảnh, chốt theo mười lượt thử 25/12/2026). Chọn theo bảng so Đợt 2, 16/12/2026: docs/KET-QUA-THU.md. «lift-dmad» lấy số từ workflow Ep4 của kênh NPC học dùng AI.",
  "tep": {
   "model": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
   "clip": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
@@ -129,13 +129,17 @@
    "t2v": "thang-lightx",
    "i2v": "thang-lightx",
    "r2v": "thang-pika",
-   "r2v_khoi": "thang-pika"
+   "r2v_khoi": "thang-pika",
+   "angle": "thang-fusion",
+   "angle_text": "thang-lightx"
   },
   "dep": {
    "t2v": "lift-dmad",
    "i2v": "lift-dmad",
    "r2v": "thang-fusion",
-   "r2v_khoi": "lift-dmad-khoi"
+   "r2v_khoi": "lift-dmad-khoi",
+   "angle": "thang-fusion",
+   "angle_text": "thang-lightx"
   },
   "chi_tiet": {
    "r2v": "thang-prism"

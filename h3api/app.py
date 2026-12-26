@@ -121,8 +121,8 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
             "id": v["id"], "status": tt, "progress": 100 if tt == "succeeded" else pt, "stage": gd, "eta_seconds": con,
             "queue_position": so.hang(v["id"]) if tt == "queued" else None,
             "outputs": [f"{goc}/v1/videos/{v['id']}/content"] if tt == "succeeded" else [],
-            "error": v["loi"], "warnings": y["nhac"],
-            "operation": w["che_do"], "quality": y["noi_dung"]["quality"], "style": y["noi_dung"]["style"], "seed": w["hat"], "seconds": y["noi_dung"]["seconds"],
+            "error": v["loi"], "warnings": y["nhac"] + (kq or {}).get("canh_bao", []),
+            "operation": w["che_do"], "quality": y["noi_dung"]["quality"], "style": y["noi_dung"]["style"], "seed": w["hat"], "seconds": round(w["khung"] / 24, 3) if w.get("goc") else y["noi_dung"]["seconds"],
             "width": w["rong"], "height": w["cao"], "fps": 24, "loras": [{"name": t, "strength": s} for t, s in y["loras"]], "file_bytes": kq and kq["byte"],
             "continue_from": y["noi_dung"].get("continue_from"), "overlap_frames": (w.get("noi") or {}).get("chong"),
             "continuable": bool(kq and kq.get("noi_duoc")),
@@ -144,11 +144,12 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
     def kha_nang():
         return {
             "name": "nts-h3-api", "version": __version__, "model": "MiniMax H3", "gpu": card, "decoders": {q: kho.che_do["tep"][f"vae_hinh_{q}"] for q in ("dep", "nhanh")},
-            "modes": {q: {op: {"ready": not (t := kho.thieu(q, op)), "missing": t} for op in ("t2v", "i2v", "r2v", "r2v_khoi") if kho.nhan(q, op)} for q in kho.che_do["che_do"]},
+            "modes": {q: {op: {"ready": not (t := kho.thieu(q, op)), "missing": t} for op in ("t2v", "i2v", "r2v", "r2v_khoi", "angle", "angle_text") if kho.nhan(q, op)} for q in kho.che_do["che_do"]},
             "styles": {k: v["ten"] for k, v in kho.kieu.items()}, "loras": [t for t, v in kho.khoa.items() if v["nhom"] == "kieu-phim" and kho.co(t)],
             "aspect_ratios": list(TI_LE), "resolutions": list(DO_PHAN_GIAI), "limits": {**GIOI_HAN, "file_bytes": TRAN}, "queue": so.hang(),
             "continuation": {"ready": all((ch.comfy / "custom_nodes" / n).is_dir() for n in ("ComfyUI-MiniMaxH3-PrefixStream", "nts-h3-noi")),
                              "overlap_frames": list(CHONG), "max_frames": KHUNG_TOI_DA},
+            "new_angle": {"ready": (ch.comfy / "custom_nodes" / "nts-h3-noi" / "goc_may.py").is_file(), "max_frames": KHUNG_TOI_DA},
         }
 
     @app.post("/v1/files", status_code=201)
@@ -202,7 +203,7 @@ def tao_app(ch: CauHinh, may: MayComfy | None = None, tat=lambda: None) -> FastA
         if tai_ngam and not tai_ngam.xong.is_set():
             raise Loi("MODELS_DOWNLOADING", f"Máy đang tải model lần đầu, được {tai_ngam.phan_tram()}%. Chờ tải xong rồi đặt video.", 503)
         # Gửi trùng thì trả việc cũ ngay, kể cả khi tệp tham chiếu đã bị dọn.
-        noi_dung = y.model_dump(exclude={"client_request_id"})
+        noi_dung = y.model_dump(exclude={"client_request_id"} | ({"camera"} if y.camera is None else set()))
         if y.client_request_id and (cu := so.theo_ma_khach(y.client_request_id, noi_dung)):
             return hien(cu, request)
         truoc = None
